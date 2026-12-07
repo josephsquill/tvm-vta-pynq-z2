@@ -1,0 +1,34 @@
+# Python / TVM caches
+__pycache__/
+*.pyc
+.pkl_memoize_py3/
+
+# Staging copies of vta-hw and Windows/Linux build packages (regenerable from the patch + scripts)
+staging/
+*.tgz
+*.zip
+
+# Vivado / HLS build output, bitstreams, installers
+build/
+*.jou
+vivado*.log
+vivado_hls.log
+.Xil/
+*.bin
+*.tar.gz
+*.bit
+bitstreams/
+
+# Duplicates (copies are in logs/)
+/vta.resnet18_v1.log
+/tune_n1000/
+
+# Third-party wheel copied to the board
+board_wheels/
+*.whl
+
+# Course handout: only add it if the course allows redistribution
+TVM_VTA_PYNQ_Z1_Complete_Tutorial_v2.pdf
+
+# Office lock files
+~$*

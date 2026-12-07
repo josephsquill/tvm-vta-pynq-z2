@@ -1,0 +1,28 @@
+{
+  "device": "arm_cpu",
+  "bitstream": null,
+  "end_to_end_ms": 6665.621106,
+  "end_to_end_std_ms": 6.2760035694586085,
+  "top5": [
+    "tiger cat",
+    "Egyptian cat",
+    "tabby, tabby cat",
+    "lynx, catamount",
+    "Persian cat"
+  ],
+  "per_op_sum_ms": 6676.803344000001,
+  "by_unit_ms": {
+    "ARM CPU": 6676.803344000001
+  },
+  "n_ops": 24,
+  "n_ops_by_unit": {
+    "ARM CPU": 24
+  },
+  "by_kind_ms": {
+    "ARM CPU | conv2d": 6656.4226,
+    "ARM CPU | max_pool2d": 10.3388,
+    "ARM CPU | dense": 8.41633,
+    "ARM CPU | global_avg_pool2d": 1.6184100000000001,
+    "ARM CPU | nn": 0.007204
+  }
+}

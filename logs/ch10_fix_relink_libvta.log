@@ -1,0 +1,8 @@
+[sudo] password for xilinx: 
+real	0m1.853s
+user	0m1.484s
+sys	0m0.362s
+-rwxrwxr-x 1 xilinx xilinx 94056 Dec  7 20:29 libvta.so
+37
+0000d690 T VTADeviceAlloc
+00006560 T VTARuntimeShutdown

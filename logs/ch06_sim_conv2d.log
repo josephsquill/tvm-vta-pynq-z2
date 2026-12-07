@@ -1,0 +1,54 @@
+[14:55:35] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+[14:55:36] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+[14:55:37] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+[14:55:38] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+[14:55:40] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+[14:55:41] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+[14:55:43] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+[14:55:46] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+[14:55:49] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+[14:55:54] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+Conv2DWorkload(batch=1, height=56, width=56, in_filter=64, out_filter=64, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=1, wstride=1)
+CPU CONV2D TEST PASSED: Time cost = 0.0143481 sec/op, 16.1144 GOPS
+Conv2DWorkload(batch=1, height=56, width=56, in_filter=64, out_filter=128, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=2, wstride=2)
+CPU CONV2D TEST PASSED: Time cost = 0.011328 sec/op, 10.2053 GOPS
+Conv2DWorkload(batch=1, height=56, width=56, in_filter=64, out_filter=128, hkernel=1, wkernel=1, hpad=0, wpad=0, hstride=2, wstride=2)
+CPU CONV2D TEST PASSED: Time cost = 0.000733459 sec/op, 17.513 GOPS
+Conv2DWorkload(batch=1, height=28, width=28, in_filter=128, out_filter=128, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=1, wstride=1)
+CPU CONV2D TEST PASSED: Time cost = 0.00460023 sec/op, 50.2608 GOPS
+Conv2DWorkload(batch=1, height=28, width=28, in_filter=128, out_filter=256, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=2, wstride=2)
+CPU CONV2D TEST PASSED: Time cost = 0.00385307 sec/op, 30.0035 GOPS
+Conv2DWorkload(batch=1, height=28, width=28, in_filter=128, out_filter=256, hkernel=1, wkernel=1, hpad=0, wpad=0, hstride=2, wstride=2)
+CPU CONV2D TEST PASSED: Time cost = 0.000611456 sec/op, 21.0073 GOPS
+Conv2DWorkload(batch=1, height=14, width=14, in_filter=256, out_filter=256, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=1, wstride=1)
+CPU CONV2D TEST PASSED: Time cost = 0.019039 sec/op, 12.1441 GOPS
+Conv2DWorkload(batch=1, height=14, width=14, in_filter=256, out_filter=512, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=2, wstride=2)
+CPU CONV2D TEST PASSED: Time cost = 0.0191392 sec/op, 6.04025 GOPS
+Conv2DWorkload(batch=1, height=14, width=14, in_filter=256, out_filter=512, hkernel=1, wkernel=1, hpad=0, wpad=0, hstride=2, wstride=2)
+CPU CONV2D TEST PASSED: Time cost = 0.00483994 sec/op, 2.65397 GOPS
+Conv2DWorkload(batch=1, height=7, width=7, in_filter=512, out_filter=512, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=1, wstride=1)
+CPU CONV2D TEST PASSED: Time cost = 0.00446003 sec/op, 51.8407 GOPS
+Conv2DWorkload(batch=1, height=56, width=56, in_filter=64, out_filter=64, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=1, wstride=1)
+VTA CONV2D TEST PASSED: Time cost = 0.0621319 sec/op, 3.72129 GOPS
+Conv2DWorkload(batch=1, height=56, width=56, in_filter=64, out_filter=128, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=2, wstride=2)
+VTA CONV2D TEST PASSED: Time cost = 0.0297693 sec/op, 3.88338 GOPS
+Conv2DWorkload(batch=1, height=56, width=56, in_filter=64, out_filter=128, hkernel=1, wkernel=1, hpad=0, wpad=0, hstride=2, wstride=2)
+VTA CONV2D TEST PASSED: Time cost = 0.00363947 sec/op, 3.52937 GOPS
+Conv2DWorkload(batch=1, height=28, width=28, in_filter=128, out_filter=128, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=1, wstride=1)
+VTA CONV2D TEST PASSED: Time cost = 0.0613833 sec/op, 3.76668 GOPS
+Conv2DWorkload(batch=1, height=28, width=28, in_filter=128, out_filter=256, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=2, wstride=2)
+VTA CONV2D TEST PASSED: Time cost = 0.0313575 sec/op, 3.68669 GOPS
+Conv2DWorkload(batch=1, height=28, width=28, in_filter=128, out_filter=256, hkernel=1, wkernel=1, hpad=0, wpad=0, hstride=2, wstride=2)
+VTA CONV2D TEST PASSED: Time cost = 0.0034731 sec/op, 3.69844 GOPS
+Conv2DWorkload(batch=1, height=14, width=14, in_filter=256, out_filter=256, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=1, wstride=1)
+VTA CONV2D TEST PASSED: Time cost = 0.0602047 sec/op, 3.84042 GOPS
+Conv2DWorkload(batch=1, height=14, width=14, in_filter=256, out_filter=512, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=2, wstride=2)
+VTA CONV2D TEST PASSED: Time cost = 0.030057 sec/op, 3.8462 GOPS
+Conv2DWorkload(batch=1, height=14, width=14, in_filter=256, out_filter=512, hkernel=1, wkernel=1, hpad=0, wpad=0, hstride=2, wstride=2)
+VTA CONV2D TEST PASSED: Time cost = 0.00357667 sec/op, 3.59135 GOPS
+Conv2DWorkload(batch=1, height=7, width=7, in_filter=512, out_filter=512, hkernel=3, wkernel=3, hpad=1, wpad=1, hstride=1, wstride=1)
+VTA CONV2D TEST PASSED: Time cost = 0.0633717 sec/op, 3.64849 GOPS
+
+real	0m43.566s
+user	0m42.867s
+sys	0m16.698s

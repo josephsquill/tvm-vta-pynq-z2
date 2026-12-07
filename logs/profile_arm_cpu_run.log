@@ -1,0 +1,35 @@
+One or more operators have not been tuned. Please tune your model for better performance. Use DEBUG logging level to see more details.
+graph built in 18.65s
+End-to-end: 6665.62 ms (std 6.28)
+Top-5: ['tiger cat', 'Egyptian cat', 'tabby, tabby cat', 'lynx, catamount', 'Persian cat']
+
+Per-op sum: 6676.80 ms over 24 ops
+  ARM CPU   6676.80 ms  (100.0%)  24 ops
+
+By operator kind:
+  ARM CPU  conv2d                6656.42 ms ( 99.7%)
+  ARM CPU  max_pool2d              10.34 ms (  0.2%)
+  ARM CPU  dense                    8.42 ms (  0.1%)
+  ARM CPU  global_avg_pool2d        1.62 ms (  0.0%)
+  ARM CPU  nn                       0.01 ms (  0.0%)
+
+Top 15 ops:
+    811.62 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_add_nn_relu_6
+    780.17 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_2
+    767.62 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_nn_relu_7
+    683.21 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_nn_relu
+    359.42 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_nn_relu_4
+    355.43 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_nn_relu_6
+    351.31 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_nn_relu_2
+    349.81 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_1
+    349.43 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_nn_relu_5
+    348.84 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_add_nn_relu_4
+    252.53 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_add_nn_relu
+    250.36 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_add_nn_relu
+    248.75 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_nn_relu_1
+    248.29 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_nn_relu_1
+    141.59 ms  ARM CPU  tvmgen_default_fused_nn_conv2d_add_add_nn_relu_2
+
+real	3m31.802s
+user	0m37.980s
+sys	0m40.615s

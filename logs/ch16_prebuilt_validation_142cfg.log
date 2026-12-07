@@ -1,0 +1,7 @@
+[sudo] password for xilinx: INFO:RPCServer:bind to 0.0.0.0:9091
+Successful vector add test!
+INFO:root:Program FPGA with 1x16_i8w8a32_15_15_18_17.bit 
+INFO:root:Skip reconfig_runtime due to same config.
+INFO:root:Skip reconfig_runtime due to same config.
+INFO:root:Program FPGA with 1x16_i8w8a32_15_15_18_17.bit 
+-rwxrwxr-x 1 xilinx xilinx 94056 Dec  7 22:54 /home/xilinx/tvm/build/libvta.so

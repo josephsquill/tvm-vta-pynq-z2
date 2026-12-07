@@ -1,0 +1,4 @@
+TVM version: 0.8.0
+LLVM enabled: 1
+RPC enabled: 1
+VTA target: sim

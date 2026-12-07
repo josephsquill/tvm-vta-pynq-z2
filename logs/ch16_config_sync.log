@@ -1,0 +1,21 @@
+f76dc6384b01ace55f4b37bf3423df9a0d1160b06ade1e7f021fe9cd87febddf  /home/squill/tvm/3rdparty/vta-hw/config/vta_config.json
+f76dc6384b01ace55f4b37bf3423df9a0d1160b06ade1e7f021fe9cd87febddf  /home/xilinx/tvm/3rdparty/vta-hw/config/vta_config.json
+{
+  "TARGET": "pynq",
+  "HW_VER": "0.0.2",
+  "LOG_INP_WIDTH": 3,
+  "LOG_WGT_WIDTH": 3,
+  "LOG_ACC_WIDTH": 5,
+  "LOG_BATCH": 0,
+  "LOG_BLOCK": 4,
+  "LOG_UOP_BUFF_SIZE": 15,
+  "LOG_INP_BUFF_SIZE": 15,
+  "LOG_WGT_BUFF_SIZE": 18,
+  "LOG_ACC_BUFF_SIZE": 17,
+  "HW_FREQ": 142,
+  "HW_CLK_TARGET": 6,
+  "LOG_BLOCK_IN": 4,
+  "LOG_BLOCK_OUT": 4,
+  "LOG_OUT_WIDTH": 3,
+  "LOG_OUT_BUFF_SIZE": 15
+}

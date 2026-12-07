@@ -1,0 +1,4 @@
+port 9091 free
+[sudo] password for xilinx: INFO:RPCServer:bind to 0.0.0.0:9091
+INFO:RPCServer:bind to 0.0.0.0:9091
+Connection to 192.168.2.99 9091 port [tcp/*] succeeded!

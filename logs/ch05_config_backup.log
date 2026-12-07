@@ -1,0 +1,5 @@
+-rw-r--r-- 1 squill squill 264 Nov  9 18:37 vta_config.json
+-rw-r--r-- 1 squill squill 264 Dec  7 14:54 vta_config.sim.json
+8a99d1c4b68dd44cf4551cbdd599801c7079acdb3489bc4459507da3d14dbeb4  vta_config.json
+8a99d1c4b68dd44cf4551cbdd599801c7079acdb3489bc4459507da3d14dbeb4  vta_config.sim.json
+1b8d17be625496b582c0dd04b455a05da2e823d0b2d2d9599d9e5ff014bb66f5  pynq_sample.json

@@ -1,0 +1,37 @@
+-- Forbidding undefined symbols in shared library, using -Wl,--no-undefined on platform Linux
+-- Build with RPC support...
+-- Build with Graph Executor support...
+-- Build with profiler...
+-- Could NOT find GTest (missing: GTEST_LIBRARY GTEST_INCLUDE_DIR GTEST_MAIN_LIBRARY) 
+-- VTA build with VTA_HW_PATH=/home/squill/tvm/3rdparty/vta-hw
+-- Build VTA runtime with target: sim
+-- Not found - LLVM_LIBS
+-- Fall back to using llvm-config
+-- Use llvm-config=/usr/lib/llvm-10/bin/llvm-config
+-- Found LLVM_INCLUDE_DIRS=/usr/lib/llvm-10/include
+-- Found LLVM_DEFINITIONS=-D_GNU_SOURCE;-D__STDC_CONSTANT_MACROS;-D__STDC_FORMAT_MACROS;-D__STDC_LIMIT_MACROS
+-- Found LLVM_LIBS=/usr/lib/llvm-10/lib/libLLVM-10.so
+-- Found TVM_LLVM_VERSION=100
+-- Build with LLVM 10.0.0
+-- Set TVM_LLVM_VERSION=100
+-- Build with contrib.random
+-- Build with contrib.sort
+-- Build with contrib.hybriddump
+-- Git found: /usr/bin/git
+-- Found TVM_GIT_COMMIT_HASH=7b3a22e465dd6aca4729504a19beb4bc23312755
+-- Found TVM_GIT_COMMIT_TIME=2021-11-12 16:24:02 -0500
+-- Autoset: USE_LIBBACKTRACE=ON in Linux
+-- Building with libbacktrace...
+-- Building with TVM Map...
+-- Build with thread support...
+-- Didn't find the path to CCACHE, disabling ccache
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/squill/tvm/build
+[  2%] Built target vta_fsim
+[  3%] Built target project_libbacktrace
+[  3%] Built target tvm_libinfo_objs
+[ 11%] Built target tvm_runtime_objs
+[ 11%] Built target tvm_runtime
+[ 99%] Built target tvm_objs
+[100%] Built target tvm

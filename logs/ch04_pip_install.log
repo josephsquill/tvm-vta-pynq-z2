@@ -1,0 +1,57 @@
+Collecting numpy<1.24
+  Downloading numpy-1.23.5-cp38-cp38-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (17.1 MB)
+Collecting decorator
+  Downloading decorator-5.3.2-py3-none-any.whl (11 kB)
+Requirement already satisfied: attrs in /usr/lib/python3/dist-packages (19.3.0)
+Collecting scipy<1.11
+  Downloading scipy-1.10.1-cp38-cp38-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (34.5 MB)
+Collecting synr==0.5.0
+  Downloading synr-0.5.0-py3-none-any.whl (18 kB)
+Collecting tornado
+  Downloading tornado-6.4.2-cp38-abi3-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl (437 kB)
+Collecting psutil
+  Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl (155 kB)
+Collecting xgboost==1.5.2
+  Downloading xgboost-1.5.2-py3-none-manylinux2014_x86_64.whl (173.6 MB)
+Collecting cloudpickle
+  Downloading cloudpickle-3.1.3-py3-none-any.whl (22 kB)
+Installing collected packages: numpy, decorator, scipy, synr, tornado, psutil, xgboost, cloudpickle
+  WARNING: The scripts f2py, f2py3 and f2py3.8 are installed in '/home/squill/.local/bin' which is not on PATH.
+  Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+Successfully installed cloudpickle-3.1.3 decorator-5.3.2 numpy-1.23.5 psutil-7.2.2 scipy-1.10.1 synr-0.5.0 tornado-6.4.2 xgboost-1.5.2
+Collecting mxnet==1.9.1
+  Downloading mxnet-1.9.1-py3-none-manylinux2014_x86_64.whl (49.1 MB)
+Requirement already satisfied: requests in /usr/lib/python3/dist-packages (2.22.0)
+Collecting matplotlib
+  Downloading matplotlib-3.7.5-cp38-cp38-manylinux_2_12_x86_64.manylinux2010_x86_64.whl (9.2 MB)
+Collecting Pillow<7
+  Downloading Pillow-6.2.2-cp38-cp38-manylinux1_x86_64.whl (2.1 MB)
+Collecting graphviz<0.9.0,>=0.8.1
+  Downloading graphviz-0.8.4-py2.py3-none-any.whl (16 kB)
+Requirement already satisfied: numpy<2.0.0,>1.16.0 in /home/squill/.local/lib/python3.8/site-packages (from mxnet==1.9.1) (1.23.5)
+Collecting fonttools>=4.22.0
+  Downloading fonttools-4.57.0-cp38-cp38-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (4.7 MB)
+Collecting packaging>=20.0
+  Downloading packaging-26.2-py3-none-any.whl (100 kB)
+Collecting pyparsing>=2.3.1
+  Downloading pyparsing-3.1.4-py3-none-any.whl (104 kB)
+Collecting contourpy>=1.0.1
+  Downloading contourpy-1.1.1-cp38-cp38-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (301 kB)
+Collecting python-dateutil>=2.7
+  Downloading python_dateutil-3.0.0-py2.py3-none-any.whl (94 kB)
+Collecting kiwisolver>=1.0.1
+  Downloading kiwisolver-1.4.7-cp38-cp38-manylinux_2_5_x86_64.manylinux1_x86_64.whl (1.2 MB)
+Collecting importlib-resources>=3.2.0; python_version < "3.10"
+  Downloading importlib_resources-6.4.5-py3-none-any.whl (36 kB)
+Collecting cycler>=0.10
+  Downloading cycler-0.12.1-py3-none-any.whl (8.3 kB)
+Requirement already satisfied: six>=1.6 in /usr/lib/python3/dist-packages (from python-dateutil>=2.7->matplotlib) (1.14.0)
+Collecting tzdata
+  Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+Collecting zipp>=3.1.0; python_version < "3.10"
+  Downloading zipp-3.20.2-py3-none-any.whl (9.2 kB)
+Installing collected packages: graphviz, mxnet, fonttools, packaging, pyparsing, contourpy, tzdata, python-dateutil, kiwisolver, zipp, importlib-resources, Pillow, cycler, matplotlib
+  WARNING: The scripts fonttools, pyftmerge, pyftsubset and ttx are installed in '/home/squill/.local/bin' which is not on PATH.
+  Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
+Successfully installed Pillow-6.2.2 contourpy-1.1.1 cycler-0.12.1 fonttools-4.57.0 graphviz-0.8.4 importlib-resources-6.4.5 kiwisolver-1.4.7 matplotlib-3.7.5 mxnet-1.9.1 packaging-26.2 pyparsing-3.1.4 python-dateutil-3.0.0 tzdata-2026.6 zipp-3.20.2
+Successfully installed exceptiongroup-1.3.2 iniconfig-2.1.0 pluggy-1.5.0 pytest-7.4.4 tomli-2.5.0

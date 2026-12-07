@@ -1,0 +1,19 @@
+[sudo] password for xilinx: Mon Dec  7 19:56:13 UTC 2026
+135M	/home/squill/tvm
+
+real	0m24.005s
+user	0m0.938s
+sys	0m1.165s
+Mon Dec  7 19:56:38 UTC 2026
+TVM and VTA are present on the PYNQ filesystem
+apps
+config
+hardware
+include
+Jenkinsfile
+LICENSE
+NOTICE
+README.md
+src
+tests
+135M	/home/xilinx/tvm

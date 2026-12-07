@@ -1,0 +1,13 @@
+--- a/3rdparty/vta-hw/config/pkg_config.py
++++ b/3rdparty/vta-hw/config/pkg_config.py
+@@ -185,8 +185,8 @@
+             self.fpga_family = "zynq-7000"
+             self.fpga_board = None
+             self.fpga_board_rev = None
+-            self.fpga_freq = 100
+-            self.fpga_per = 7
++            self.fpga_freq = 142  # Ch 16: was 100 (PDF's HW_FREQ=142)
++            self.fpga_per = 6  # Ch 16: was 7 (PDF's HW_CLK_TARGET=6)
+             self.fpga_log_axi_bus_width = 6
+             self.axi_prot_bits = '000'
+             # IP register address map

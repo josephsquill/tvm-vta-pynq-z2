@@ -1,0 +1,135 @@
+=== REBUILD START Mon Dec  7 22:53:53 UTC 2026 ===
+-- Forbidding undefined symbols in shared library, using -Wl,--no-undefined on platform Linux
+-- Build with RPC support...
+-- Build with Graph Executor support...
+-- Build with profiler...
+-- Could NOT find GTest (missing: GTEST_LIBRARY GTEST_INCLUDE_DIR GTEST_MAIN_LIBRARY) 
+-- VTA build with VTA_HW_PATH=/home/xilinx/tvm/3rdparty/vta-hw
+-- Build VTA runtime with target: pynq
+-- Build with contrib.random
+-- Build with contrib.sort
+-- Build with contrib.hybriddump
+-- Git found: /usr/bin/git
+-- Not a git repo
+-- Autoset: USE_LIBBACKTRACE=ON in Linux
+-- Building with libbacktrace...
+-- Building with TVM Map...
+-- Build with thread support...
+-- Found the path to ccache, enabling ccache
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/xilinx/tvm/build
+[  0%] Built target tvm_libinfo_objs
+[ 10%] Built target project_libbacktrace
+[100%] Built target tvm_runtime_objs
+[100%] Built target tvm_runtime
+[100%] Built target runtime
+Scanning dependencies of target vta
+[  0%] Building CXX object CMakeFiles/vta.dir/vta/runtime/device_api.cc.o
+[  0%] Building CXX object CMakeFiles/vta.dir/vta/runtime/runtime.cc.o
+[  0%] Building CXX object CMakeFiles/vta.dir/3rdparty/vta-hw/src/pynq/pynq_driver.cc.o
+/home/xilinx/tvm/3rdparty/vta-hw/src/pynq/pynq_driver.cc: In function ‘void VTAUnmapRegister(void*)’:
+/home/xilinx/tvm/3rdparty/vta-hw/src/pynq/pynq_driver.cc:83:7: warning: unused variable ‘status’ [-Wunused-variable]
+   int status = munmap(vta, VTA_IP_REG_MAP_RANGE);
+       ^~~~~~
+In file included from /usr/include/c++/7/vector:69:0,
+                 from /home/xilinx/tvm/3rdparty/dmlc-core/include/dmlc/logging.h:13,
+                 from /home/xilinx/tvm/vta/runtime/runtime.cc:29:
+/usr/include/c++/7/bits/vector.tcc: In member function ‘void std::vector<_Tp, _Alloc>::_M_realloc_insert(std::vector<_Tp, _Alloc>::iterator, _Args&& ...) [with _Args = {const VTAGenericInsn&}; _Tp = VTAGenericInsn; _Alloc = vta::AlignmentAllocator<VTAGenericInsn, 64>]’:
+/usr/include/c++/7/bits/vector.tcc:394:7: note: parameter passing for argument of type ‘std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> >::iterator {aka __gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >}’ changed in GCC 7.1
+       vector<_Tp, _Alloc>::
+       ^~~~~~~~~~~~~~~~~~~
+In file included from /usr/include/c++/7/vector:64:0,
+                 from /home/xilinx/tvm/3rdparty/dmlc-core/include/dmlc/logging.h:13,
+                 from /home/xilinx/tvm/vta/runtime/runtime.cc:29:
+/usr/include/c++/7/bits/stl_vector.h: In function ‘int VTADepPop(VTACommandHandle, int, int)’:
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h: In function ‘int VTADepPush(VTACommandHandle, int, int)’:
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h: In member function ‘void vta::CommandQueue::Synchronize(uint32_t)’:
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h: In function ‘int VTAPushGEMMOp(void**, int (*)(void*), void*, int)’:
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h: In function ‘void VTAStoreBuffer2D(VTACommandHandle, uint32_t, uint32_t, void*, uint32_t, uint32_t, uint32_t, uint32_t)’:
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h: In function ‘void VTALoadBuffer2D(VTACommandHandle, void*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)’:
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h: In function ‘int VTAPushALUOp(void**, int (*)(void*), void*, int)’:
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+/usr/include/c++/7/bits/stl_vector.h:948:21: note: parameter passing for argument of type ‘__gnu_cxx::__normal_iterator<VTAGenericInsn*, std::vector<VTAGenericInsn, vta::AlignmentAllocator<VTAGenericInsn, 64> > >’ changed in GCC 7.1
+    _M_realloc_insert(end(), __x);
+    ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+[100%] Linking CXX shared library libvta.so
+[100%] Built target vta
+=== REBUILD OK Mon Dec  7 22:54:34 UTC 2026 ===
+-rwxrwxr-x 1 xilinx xilinx 1561172 Dec  7 20:23 /home/xilinx/tvm/build/libtvm_runtime.so
+-rwxrwxr-x 1 xilinx xilinx   94056 Dec  7 22:54 /home/xilinx/tvm/build/libvta.so
+37

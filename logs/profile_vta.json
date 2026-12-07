@@ -1,0 +1,34 @@
+{
+  "device": "vta",
+  "bitstream": "pre-built",
+  "end_to_end_ms": 841.3481071666666,
+  "end_to_end_std_ms": 31.688530089622795,
+  "top5": [
+    "tiger cat",
+    "Egyptian cat",
+    "tabby, tabby cat",
+    "lynx, catamount",
+    "weasel"
+  ],
+  "per_op_sum_ms": 843.1300442999997,
+  "by_unit_ms": {
+    "ARM CPU": 743.9913042999998,
+    "VTA": 99.13874000000001
+  },
+  "n_ops": 37,
+  "n_ops_by_unit": {
+    "ARM CPU": 18,
+    "VTA": 19
+  },
+  "by_kind_ms": {
+    "ARM CPU | conv2d": 707.495,
+    "VTA | conv2d": 99.13874000000001,
+    "ARM CPU | cast": 12.141302999999997,
+    "ARM CPU | max_pool2d": 10.2235,
+    "ARM CPU | multiply": 7.41967,
+    "ARM CPU | dense": 3.9141000000000004,
+    "ARM CPU | reshape": 2.61032,
+    "ARM CPU | global_avg_pool2d": 0.163495,
+    "ARM CPU | nn": 0.0239163
+  }
+}

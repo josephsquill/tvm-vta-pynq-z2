@@ -1,0 +1,20 @@
+INFO:RPCTracker:bind to 0.0.0.0:9190
+WARNING:RPCTracker:Invalid connection from TCPSocket: ('127.0.0.1', 45662)
+ERROR:asyncio:Exception in callback None()
+handle: <Handle cancelled>
+Traceback (most recent call last):
+  File "/usr/lib/python3.8/asyncio/events.py", line 81, in _run
+    self._context.run(self._callback, *self._args)
+  File "/home/squill/.local/lib/python3.8/site-packages/tornado/platform/asyncio.py", line 202, in _handle_events
+    handler_func(fileobj, events)
+  File "/home/squill/tvm/python/tvm/rpc/tornado_util.py", line 41, in _event_handler
+    self._event_handler(events)
+  File "/home/squill/tvm/python/tvm/rpc/tornado_util.py", line 79, in _event_handler
+    if self._update_read() and (events & self._ioloop.WRITE):
+  File "/home/squill/tvm/python/tvm/rpc/tornado_util.py", line 118, in _update_read
+    self.on_message(msg)
+  File "/home/squill/tvm/python/tvm/rpc/tracker.py", line 206, in on_message
+    self._init_conn(message)
+  File "/home/squill/tvm/python/tvm/rpc/tracker.py", line 189, in _init_conn
+    magic = struct.unpack("<i", message)[0]
+struct.error: unpack requires a buffer of 4 bytes

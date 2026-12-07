@@ -1,0 +1,7 @@
+in=1024 out=1024 iblk=256 oblk=256 -> Mismatched elements: 436 / 1024 (42.6%)
+in=256 out=256 iblk=256 oblk=256 -> Mismatched elements: 127 / 256 (49.6%)
+in=1024 out=256 iblk=256 oblk=256 -> Mismatched elements: 106 / 256 (41.4%)
+in=256 out=1024 iblk=256 oblk=256 -> Mismatched elements: 497 / 1024 (48.5%)
+in=1024 out=1024 iblk=1024 oblk=256 -> Mismatched elements: 440 / 1024 (43%)
+in=1024 out=1024 iblk=64 oblk=64 -> Mismatched elements: 455 / 1024 (44.4%)
+in=1024 out=1024 iblk=128 oblk=128 -> Mismatched elements: 441 / 1024 (43.1%)
