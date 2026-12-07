@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_figures as mf  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--names", default="Names: TBD")
+ap.add_argument("--names", default="Joe Squillacioti")
 ap.add_argument("--copy", action="store_true", help="also copy to C:\\Users\\jsqui\\Downloads")
 args = ap.parse_args()
 
