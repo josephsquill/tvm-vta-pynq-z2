@@ -45,8 +45,10 @@ n50, e50 = mf.tuning("ch17_tune_n50.log")
 n1000, e1000 = mf.tuning("ch17_tune_n1000.log")
 ch15 = mf.ch15_ms("ch15_deploy_classification.log")
 _, gops_cpu, gops_vta = mf.conv2d_gops("ch10_hw_conv2d.log")
-ch16_path = os.path.join(mf.LOGS, "ch16_custom_ch15_deploy_classification.log")
-ch16 = mf.ch15_ms("ch16_custom_ch15_deploy_classification.log") if os.path.exists(ch16_path) else None
+ch16_path = os.path.join(mf.LOGS, "ch16_own100_ch15_deploy_classification.log")
+ch16 = mf.ch15_ms("ch16_own100_ch15_deploy_classification.log") if os.path.exists(ch16_path) else None
+oos_path = os.path.join(mf.LOGS, "ch16_oos120_ch15_deploy_classification.log")  # experiment only
+oos = mf.ch15_ms("ch16_oos120_ch15_deploy_classification.log") if os.path.exists(oos_path) else None
 
 first_conv = max(float(r["time_ms"]) for r in mf.profile("vta")[1] if r["unit"] == "ARM CPU")
 speedup = cpu["end_to_end_ms"] / vta["end_to_end_ms"]
@@ -135,7 +137,7 @@ rows = [
     ("VTA tutorials (Ch 11–14)", part, "3/4 pass; blocked GEMM mismatches on HW"),
     ("ResNet-18 end to end", ok, "tiger cat, %.0f ms" % vta["end_to_end_ms"]),
     ("Auto-tuning", ok, "50 and 1000 trials/task"),
-    ("Own bitstream (Vivado 2020.1)", ok if ch16 else todo, "142 MHz: " + ("done" if ch16 else "TBD")),
+    ("Own bitstream (Vivado 2020.1)", ok if ch16 else todo, ("100 MHz, timing met" if ch16 else "TBD") + "; 142/120 MHz failed timing"),
     ("Report · code · GitHub · video", todo, "in progress"),
 ]
 tbl = s.shapes.add_table(len(rows) + 1, 3, Inches(0.6), Inches(1.45), Inches(12.1), Inches(5.2)).table
@@ -160,7 +162,7 @@ for i, (req, st, ev) in enumerate(rows, start=1):
         c.fill.fore_color.rgb = LIGHT if i % 2 else RGBColor(0xFF, 0xFF, 0xFF)
 notes(s, "(20 s) Here is where we stand. Everything on the hardware path works: simulator, board runtime, RPC, "
          "the pre-built bitstream and ResNet-18. One tutorial, the blocked matrix multiply, gives wrong results on "
-         "the board though it passes in the simulator. Our own 142 MHz bitstream is %s."
+         "the board though it passes in the simulator. Our own bitstream missed timing at 142 and 120 MHz, so the official one runs at 100 MHz; it is %s."
       % ("done" if ch16 else "still building"))
 
 # ------------------------------------------------------------------ 4. demo video (90 s)
@@ -180,7 +182,7 @@ notes(s, "(90 s, video ~75 s + lead-in) Lead-in: 'Here is the system running liv
          "correctly. Then the 2D-convolution tutorial, which uses VTA's matrix unit with virtual threading for "
          "latency hiding, also verified against NumPy. Finally ResNet-18: TVM quantizes it to 8 bits, packs the "
          "layers for VTA, and the board classifies the test image as a tiger cat, in about %.0f milliseconds per "
-         "image. (If recorded: last 15 s show our own 142 MHz bitstream being programmed and running.) "
+         "image. (Separate 15 s clip: our own 100 MHz bitstream being programmed and running.) "
          "Wrap: 'Everything you saw ran on the PYNQ-Z2; the host only compiles and sends the code.'"
       % vta["end_to_end_ms"])
 
@@ -190,7 +192,7 @@ bul = [
     ("Correctness: 10/10 conv2d layers, 3/4 tutorials, ResNet-18 top-1 tiger cat", 17, False, TEXT),
     ("ResNet-18: %.0f ms with VTA vs %.0f ms CPU-only → %.1f×" % (vta["end_to_end_ms"], cpu["end_to_end_ms"], speedup),
      17, True, TEXT),
-    ("142 MHz vs 100 MHz: " + f142, 17, False, TEXT if ch16 else TEXT2),
+    ("Own bitstream vs pre-built (both 100 MHz): " + f142, 17, False, TEXT if ch16 else TEXT2),
     ("Auto-tuning: layers up to %.0f× faster, end to end unchanged (%.0f → %.0f ms)" % (best_layer_gain, e50, e1000),
      17, False, TEXT),
     ("Why: the first 7×7 conv runs FP32 on the ARM CPU = %.0f of %.0f ms; VTA layers only %.0f ms"
@@ -206,8 +208,8 @@ notes(s, "(60 s) All ten ResNet-18 convolution layers give correct results on th
          "is kept in floating point and runs on the ARM CPU, %.0f of the %.0f milliseconds. All 19 layers on VTA "
          "together take only %.0f. So the next win is moving that first layer off the CPU, not tuning VTA further."
       % (vta["end_to_end_ms"], cpu["end_to_end_ms"], speedup,
-         ("Our 142 MHz bitstream gives %.0f ms versus %.0f at 100 MHz." % (ch16[0], ch15[0])) if ch16
-         else "The 142 MHz bitstream result is still pending.",
+         ("Our own bitstream, built with Vivado 2020.1 at 100 MHz, gives %.0f ms versus %.0f for the pre-built one." % (ch16[0], ch15[0])) if ch16
+         else "Our own bitstream result is still pending.",
          best_layer_gain, first_conv, vta["per_op_sum_ms"], vta["by_unit_ms"]["VTA"]))
 
 # ------------------------------------------------------------------ 6. challenges and fixes (40 s)
@@ -215,8 +217,8 @@ s = new_slide("Challenges and fixes", 6)
 items = [
     ("WSL networking", "Mirrored networking instead of nmcli; firewall blocked the tracker → SSH reverse tunnel"),
     ("Runtime JIT bug", "First reconfig built an incomplete libvta.so → relink with CMake, no source change"),
-    ("142 MHz ignored", "TVM 0.8 hard-codes 100 MHz in pkg_config.py → 2-line patch, applied only to the build copy"),
-    ("Y2K22", "Vivado HLS 2020.1 IP export fails after 2021 → AMD patch AR 76960"),
+    ("Timing closure", "142 / 120 / stock 100 MHz all missed timing (chip 94% BRAM, 100% DSP) → 100 MHz with a 6 ns HLS target: met"),
+    ("Y2K22", "Vivado HLS 2020.1 IP export fails after 2021 → run HLS with faketime set to 2021-12-31"),
     ("Why not Vivado 2025.1", "VTA 0.8 needs the old vivado_hls flow, removed in newer Vivado → install 2020.1 in WSL"),
 ]
 y = Inches(1.45)
@@ -224,11 +226,11 @@ for head, body in items:
     add_text(s, Inches(0.6), y, Inches(3.6), Inches(0.9), head, size=19, bold=True, color=BLUE)
     add_text(s, Inches(4.2), y, Inches(8.6), Inches(0.9), body, size=17)
     y += Inches(1.05)
-notes(s, "(40 s) A few problems cost us time. WSL needed mirrored networking, and the Windows firewall blocked the "
-         "tuning tracker, so we tunnelled it over SSH. TVM 0.8's runtime rebuild produced an incomplete library; "
-         "we relinked it with CMake. The tutorial says to set 142 MHz in the JSON config, but TVM 0.8 ignores that "
-         "field, so we patched one file in our build copy. Vivado HLS 2020.1 cannot export IP after 2021 without "
-         "AMD's Y2K22 patch. And Vivado 2025.1 no longer has the vivado_hls flow VTA needs, so we installed 2020.1.")
+notes(s, "(40 s) A few problems cost us time. The Windows firewall blocked the tuning tracker, so we tunnelled "
+         "it over SSH. TVM's runtime rebuild produced an incomplete library; we relinked it. TVM 0.8 ignores the "
+         "tutorial's 142 MHz setting, so we patched our build copy, but 142, 120 and even the stock 100 MHz "
+         "settings missed timing on this nearly full chip. 100 MHz with a tighter 6 ns HLS target met it. HLS 2020.1 "
+         "fails after 2021, so it ran with a faked 2021 date, and Vivado 2025.1 lacks the HLS flow VTA needs.")
 
 # ------------------------------------------------------------------ 7. conclusion (30 s)
 s = new_slide("Conclusion", 7)

@@ -1,0 +1,4 @@
+bitstream: /home/squill/vta-project/bitstreams/vta_100MHz_hls6/vta.bit
+Programmed /home/squill/vta-project/bitstreams/vta_100MHz_hls6/vta.bit
+INFO:root:Program FPGA with vta.bit 
+fclk0_mhz = 100.0  fclk1_mhz = 142.857143

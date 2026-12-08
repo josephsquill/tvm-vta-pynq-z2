@@ -2,7 +2,7 @@
 """Make the slide/report figures from logs/ into report/figures/ (PNG, 200 dpi).
 
 Every number is parsed from the logs, nothing is typed in by hand. Figures whose data is not there yet
-(e.g. the 142 MHz bitstream) are skipped with a message.
+(e.g. the Ch 16 bitstream) are skipped with a message.
 Colours: reference palette slot 1 (blue) = VTA, slot 2 (orange) = ARM CPU, grey = neutral.
 """
 import csv
@@ -131,7 +131,7 @@ def fig_workflow():
              ("2  Board runtime", "copy tree, build\nlibtvm_runtime + libvta\n(Ch 7–8)"),
              ("3  RPC", "vta.exec.rpc_server\n:9091 on the board\n(Ch 9)"),
              ("4  Pre-built bitstream", "100 MHz VTA, tests\n+ tutorials + ResNet-18\n(Ch 10–15, 17)"),
-             ("5  Our bitstream", "Vivado HLS 2020.1\n142 MHz / 6 ns\n(Ch 16)")]
+             ("5  Our bitstream", "Vivado HLS 2020.1\n100 MHz, timing met\n(Ch 16)")]
     w, gap = 2.1, 0.3
     for i, (t, d) in enumerate(steps):
         x = 0.15 + i * (w + gap)
@@ -244,18 +244,19 @@ def fig_tuning():
 
 
 def fig_freq():
-    """100 MHz vs 142 MHz end-to-end, only once the custom-bitstream run exists."""
+    """Pre-built vs our own 100 MHz bitstream (timing met), only once the Ch 16 run exists.
+    The out-of-spec 120 MHz experiment is deliberately not plotted (not an official result)."""
     base = ch15_ms("ch15_deploy_classification.log")
-    path = os.path.join(LOGS, "ch16_custom_ch15_deploy_classification.log")
+    path = os.path.join(LOGS, "ch16_own100_ch15_deploy_classification.log")
     if not os.path.exists(path):
         print("skip freq: Ch 16 not run yet")
         return
-    new = ch15_ms("ch16_custom_ch15_deploy_classification.log")
+    new = ch15_ms("ch16_own100_ch15_deploy_classification.log")
     if not (base and new):
         print("skip freq: no timing")
         return
     fig, ax = plt.subplots(figsize=(10, 2.6))
-    ax.barh(["Pre-built 100 MHz", "Our 142 MHz"], [base[0], new[0]], xerr=[base[1], new[1]],
+    ax.barh(["Pre-built bitstream, 100 MHz", "Our Vivado 2020.1 build, 100 MHz"], [base[0], new[0]], xerr=[base[1], new[1]],
             color=[GREY, BLUE], height=0.5, ecolor=TEXT2)
     for i, v in enumerate([base[0], new[0]]):
         ax.text(v + 30, i, "%.1f ms" % v, va="center", fontsize=11, weight="bold")
@@ -263,8 +264,8 @@ def fig_freq():
     ax.set_xlim(0, max(base[0], new[0]) * 1.2)
     ax.set_xlabel("ResNet-18 inference time (deploy_classification.py), ms")
     ax.grid(axis="y", visible=False)
-    ax.set_title("Custom bitstream: 100 MHz vs 142 MHz")
-    save(fig, "fig_freq_100_vs_142.png")
+    ax.set_title("ResNet-18 per image: pre-built vs our own bitstream (both 100 MHz)")
+    save(fig, "fig_own_vs_prebuilt.png")
 
 
 if __name__ == "__main__":

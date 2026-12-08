@@ -1,0 +1,128 @@
+LABEL: OUT OF SPEC (WNS -0.870 ns): 120 MHz bitstream that failed timing; not an official result (/home/squill/vta-project/bitstreams/vta_120MHz/vta.bit)
+[20:14:49] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+[20:14:49] /home/squill/tvm/src/tir/transforms/arg_binder.cc:95: Warning: Trying to bind buffer to another one with lower alignment requirement  required_alignment=256, provided_alignment=128
+@main = primfn(A_1: handle, B_1: handle, C_1: handle) -> ()
+  attr = {"from_legacy_te_schedule": True, "global_symbol": "main", "tir.noalias": True}
+  buffers = {C: Buffer(C_2: Pointer(int8), int8, [1, 16, 1, 16], []),
+             B: Buffer(B_2: Pointer(int8), int8, [16, 16, 16, 16], []),
+             A: Buffer(A_2: Pointer(int8), int8, [1, 16, 1, 16], [])}
+  buffer_map = {A_1: A, B_1: B, C_1: C} {
+  allocate(A_buf: Pointer(global int8), int8, [256]), storage_scope = global;
+  allocate(B_buf: Pointer(global int8), int8, [65536]), storage_scope = global;
+  allocate(C_buf: Pointer(global int32), int32, [256]), storage_scope = global {
+    for (i1: int32, 0, 16) {
+      for (i3: int32, 0, 16) {
+        A_buf[((i1*16) + i3)] = (int8*)A_2[((i1*16) + i3)]
+      }
+    }
+    for (i0: int32, 0, 16) {
+      for (i1_1: int32, 0, 16) {
+        for (i2: int32, 0, 16) {
+          for (i3_1: int32, 0, 16) {
+            B_buf[((((i0*4096) + (i1_1*256)) + (i2*16)) + i3_1)] = (int8*)B_2[((((i0*4096) + (i1_1*256)) + (i2*16)) + i3_1)]
+          }
+        }
+      }
+    }
+    for (co: int32, 0, 16) {
+      for (ci: int32, 0, 16) {
+        C_buf[((co*16) + ci)] = 0
+        for (ko: int32, 0, 16) {
+          for (ki: int32, 0, 16) {
+            C_buf[((co*16) + ci)] = ((int32*)C_buf[((co*16) + ci)] + (cast(int32, (int8*)A_buf[((ko*16) + ki)])*cast(int32, (int8*)B_buf[((((co*4096) + (ko*256)) + (ci*16)) + ki)])))
+          }
+        }
+      }
+    }
+    for (i1_2: int32, 0, 16) {
+      for (i3_2: int32, 0, 16) {
+        C_2[((i1_2*16) + i3_2)] = cast(int8, (int32*)C_buf[((i1_2*16) + i3_2)])
+      }
+    }
+  }
+}
+
+
+@main = primfn(A_1: handle, B_1: handle, C_1: handle) -> ()
+  attr = {"from_legacy_te_schedule": True, "global_symbol": "main", "tir.noalias": True}
+  buffers = {C: Buffer(C_2: Pointer(int8), int8, [1, 16, 1, 16], []),
+             B: Buffer(B_2: Pointer(int8), int8, [16, 16, 16, 16], []),
+             A: Buffer(A_2: Pointer(int8), int8, [1, 16, 1, 16], [])}
+  buffer_map = {A_1: A, B_1: B, C_1: C} {
+  allocate(C_buf: Pointer(local.acc_buffer int32), int32, [256]), storage_scope = local.acc_buffer;
+  allocate(A_buf: Pointer(local.inp_buffer int8), int8, [16]), storage_scope = local.inp_buffer;
+  allocate(B_buf: Pointer(local.wgt_buffer int8), int8, [16]), storage_scope = local.wgt_buffer {
+    for (co: int32, 0, 16) {
+      for (ci: int32, 0, 16) {
+        C_buf[((co*16) + ci)] = 0
+        for (ko: int32, 0, 16) {
+          attr [IterVar(i0: int32, (nullptr), "DataPar", "")] "pragma_dma_copy" = 1;
+          for (i3: int32, 0, 16) {
+            A_buf[i3] = (int8*)A_2[((ko*16) + i3)]
+          }
+          attr [IterVar(i0_1: int32, (nullptr), "DataPar", "")] "pragma_dma_copy" = 1;
+          for (i3_1: int32, 0, 16) {
+            B_buf[i3_1] = (int8*)B_2[((((co*4096) + (ko*256)) + (ci*16)) + i3_1)]
+          }
+          for (ki: int32, 0, 16) {
+            C_buf[((co*16) + ci)] = ((int32*)C_buf[((co*16) + ci)] + (cast(int32, (int8*)A_buf[ki])*cast(int32, (int8*)B_buf[ki])))
+          }
+        }
+      }
+    }
+    attr [IterVar(i0_2: int32, (nullptr), "DataPar", "")] "pragma_dma_copy" = 1;
+    for (i1: int32, 0, 16) {
+      for (i3_2: int32, 0, 16) {
+        C_2[((i1*16) + i3_2)] = cast(int8, (int32*)C_buf[((i1*16) + i3_2)])
+      }
+    }
+  }
+}
+
+
+@main = primfn(A_1: handle, B_1: handle, C_1: handle) -> ()
+  attr = {"from_legacy_te_schedule": True, "global_symbol": "main", "tir.noalias": True}
+  buffers = {B: Buffer(B_2: Pointer(int8), int8, [16, 16, 16, 16], []),
+             C: Buffer(C_2: Pointer(int8), int8, [1, 16, 1, 16], []),
+             A: Buffer(A_2: Pointer(int8), int8, [1, 16, 1, 16], [])}
+  buffer_map = {A_1: A, B_1: B, C_1: C} {
+  attr [IterVar(vta: int32, (nullptr), "ThreadIndex", "vta")] "coproc_scope" = 2 {
+    attr [IterVar(vta, (nullptr), "ThreadIndex", "vta")] "coproc_uop_scope" = "VTAPushGEMMOp" {
+      @tir.call_extern("VTAUopLoopBegin", 16, 1, 0, 0, dtype=int32)
+      @tir.vta.uop_push(0, 1, 0, 0, 0, 0, 0, 0, dtype=int32)
+      @tir.call_extern("VTAUopLoopEnd", dtype=int32)
+    }
+    @tir.vta.coproc_dep_push(2, 1, dtype=int32)
+  }
+  for (ko: int32, 0, 16) {
+    attr [IterVar(vta, (nullptr), "ThreadIndex", "vta")] "coproc_scope" = 1 {
+      @tir.vta.coproc_dep_pop(2, 1, dtype=int32)
+      @tir.call_extern("VTALoadBuffer2D", @tir.tvm_thread_context(@tir.vta.command_handle(, dtype=handle), dtype=handle), A_2, ko, 1, 1, 1, 0, 0, 0, 0, 0, 2, dtype=int32)
+      @tir.call_extern("VTALoadBuffer2D", @tir.tvm_thread_context(@tir.vta.command_handle(, dtype=handle), dtype=handle), B_2, ko, 1, 16, 16, 0, 0, 0, 0, 0, 1, dtype=int32)
+      @tir.vta.coproc_dep_push(1, 2, dtype=int32)
+    }
+    attr [IterVar(vta, (nullptr), "ThreadIndex", "vta")] "coproc_scope" = 2 {
+      @tir.vta.coproc_dep_pop(1, 2, dtype=int32)
+      attr [IterVar(vta, (nullptr), "ThreadIndex", "vta")] "coproc_uop_scope" = "VTAPushGEMMOp" {
+        @tir.call_extern("VTAUopLoopBegin", 16, 1, 0, 1, dtype=int32)
+        @tir.vta.uop_push(0, 0, 0, 0, 0, 0, 0, 0, dtype=int32)
+        @tir.call_extern("VTAUopLoopEnd", dtype=int32)
+      }
+      @tir.vta.coproc_dep_push(2, 1, dtype=int32)
+    }
+  }
+  @tir.vta.coproc_dep_push(2, 3, dtype=int32)
+  @tir.vta.coproc_dep_pop(2, 1, dtype=int32)
+  attr [IterVar(vta, (nullptr), "ThreadIndex", "vta")] "coproc_scope" = 3 {
+    @tir.vta.coproc_dep_pop(2, 3, dtype=int32)
+    @tir.call_extern("VTAStoreBuffer2D", @tir.tvm_thread_context(@tir.vta.command_handle(, dtype=handle), dtype=handle), 0, 4, C_2, 0, 16, 1, 16, dtype=int32)
+  }
+  @tir.vta.coproc_sync(, dtype=int32)
+}
+
+
+Successful matrix multiply test!
+
+real	0m3.854s
+user	0m0.952s
+sys	0m1.416s

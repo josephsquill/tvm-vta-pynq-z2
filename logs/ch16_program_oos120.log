@@ -1,0 +1,7 @@
+LABEL: OUT OF SPEC (WNS -0.870 ns): 120 MHz bitstream that failed timing; not an official result
+bitstream: /home/squill/vta-project/bitstreams/vta_120MHz/vta.bit
+Programmed /home/squill/vta-project/bitstreams/vta_120MHz/vta.bit
+INFO:root:Program FPGA with vta.bit 
+# FCLK read after the run (script's sudo-prompt filter had dropped it; still the 120 MHz vta.bit loaded, last 'Program FPGA with vta.bit'):
+INFO:root:Program FPGA with vta.bit 
+fclk0_mhz = 100.0  fclk1_mhz = 142.857143

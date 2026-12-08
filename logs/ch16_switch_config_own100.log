@@ -1,0 +1,15 @@
+=== switch to /home/squill/tvm/3rdparty/vta-hw/config/vta_config.pynq.json (own100) Mon Dec  7 21:07:43 EST 2026
+host fpga_freq/per from pkg_config: 100 7  HW_FREQ in json: None
+host/board same_config: True
+host  sha256 1b8d17be625496b5  (as given)
+board sha256 6c72eb5f00e29eda  (expanded)
+port owner 22360: 22328 /usr/bin/python3 -m tvm.exec.popen_worker 5 4
+parent 22328: python3 -m vta.exec.rpc_server
+stopped RPC PIDs 22360 22328
+=== REBUILD OK Tue Dec  8 02:08:35 UTC 2026 ===
+-rwxrwxr-x 1 xilinx xilinx 1561172 Dec  7 20:23 /home/xilinx/tvm/build/libtvm_runtime.so
+-rwxrwxr-x 1 xilinx xilinx   94056 Dec  8 02:08 /home/xilinx/tvm/build/libvta.so
+37
+INFO:RPCServer:bind to 0.0.0.0:9091
+Connection to 192.168.2.99 9091 port [tcp/*] succeeded!
+=== switch OK (own100) Mon Dec  7 21:08:49 EST 2026

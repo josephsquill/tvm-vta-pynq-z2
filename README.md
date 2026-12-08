@@ -22,7 +22,7 @@ upstream release: <https://github.com/apache/tvm/tree/v0.8.0>.
 | Where the VTA time goes (per-operator profile) | first 7×7 conv in FP32 on the ARM: **707.50 ms**; other ARM ops 36.5 ms; 19 conv layers on VTA: **99.14 ms** |
 | Auto-tuning, best GFLOPS per conv task | 50 trials: 2.9–33.0 · 1000 trials: 10.2–45.9 (up to 5× per layer) |
 | ResNet-18 after tuning | 837.61 ms (50 trials), 840.25 ms (1000 trials): unchanged, because the CPU-side first conv dominates |
-| Our 142 MHz bitstream vs 100 MHz | TBD (Vivado 2020.1 build in progress) |
+| Own bitstream (Ch 16, Vivado 2020.1) | 142, 120 and stock 100 MHz builds missed timing; **100 MHz with a 6 ns HLS target met it (WNS +0.061 ns)**. On the board: Ch 11/12/14 pass, ResNet-18 **821.01 ms** (pre-built: 835.74 ms), same top-5. See `bitstreams/README.md` |
 
 ## Setup
 
@@ -66,9 +66,10 @@ Follow the tutorial chapter by chapter. Where we deviated, it is noted below.
    Our Windows firewall blocked board→host 9190, so we used `ssh -N -R 9190:127.0.0.1:9190 pynq`, and on the board
    `scripts/start_vta_tracker_worker.sh` (VTA RPC server + `custom_addr`). Then
    `TVM_TRACKER_HOST=127.0.0.1 TVM_TRACKER_PORT=9190 TUNE_N_TRIAL=1000 python3 scripts/tune_relay_vta_short.py`.
-10. **Own bitstream (Ch 16).** Build the staged `vta-hw` copy with `patches/ch16_pkg_config_142MHz.patch`
-    (`make ip`, `make` in `hardware/xilinx`, Vivado 2020.1 plus AMD's Y2K22 patch), then
-    `scripts/ch16_run_custom.sh /abs/path/vta.bit`.
+10. **Own bitstream (Ch 16).** Copy `3rdparty/vta-hw` to a staging folder, apply
+    `patches/ch16_pkg_config_100MHz_hls6ns.patch`, and run `STAGE=<folder> BITDIR=<name> scripts/ch16_build_bitstream.sh`
+    (Vivado 2020.1; HLS runs under `faketime` for the Y2K22 bug). Then put the same config on host and board with
+    `scripts/board_switch_config.sh`, and run `scripts/ch16_run_custom.sh /abs/path/vta.bit <tag>`.
 
 **Demo:** `bash scripts/demo.sh` (see `VIDEO_SCRIPT.md`).
 **Figures/slides:** `python3 scripts/make_figures.py && python3 scripts/make_slides.py`.
@@ -81,9 +82,12 @@ Follow the tutorial chapter by chapter. Where we deviated, it is noted below.
 - **Auto-tuning worker:** VTA RPC server with `custom_addr` (`scripts/vta_tracker_worker.py`) instead of plain
   `tvm.exec.rpc_server`, which has no FPGA-programming hook. The tracker goes through an SSH reverse tunnel.
 - **Auto-tuning budget:** a 50-trial run first, then the full 1000 trials per task.
-- **142 MHz:** TVM 0.8's `pkg_config.py` hard-codes the pynq clock (100 MHz, 7 ns) and ignores `HW_FREQ` and
-  `HW_CLK_TARGET` in `vta_config.json`, so a two-line patch is needed. The PS clock FCLK0 stays at 100 MHz; the
-  design's clock wizard makes the 142 MHz VTA clock.
+- **Clock (Ch 16):** TVM 0.8's `pkg_config.py` hard-codes the pynq clock (100 MHz, 7 ns HLS target) and ignores
+  `HW_FREQ`/`HW_CLK_TARGET` in `vta_config.json`, so clock changes need a patch. The tutorial's 142 MHz, then 120 MHz
+  and even the stock 100 MHz / 7 ns settings missed timing with Vivado 2020.1 (chip 94 % BRAM, 100 % DSP); 100 MHz with
+  a 6 ns HLS target met it. FCLK0 stays at 100 MHz; the design's clock wizard makes the VTA clock.
+- **Y2K22:** AMD's patch zip was not available, so `make ip` ran under `faketime -f '@2021-12-31 12:00:00'`;
+  HLS C simulation also needed `CPATH`/`LIBRARY_PATH` pointing at Ubuntu's multiarch folders.
 - **Vivado:** 2020.1 installed in WSL; Vivado 2025.1 no longer has the `vivado_hls` flow that VTA 0.8 uses.
 
 ## Known issues
@@ -100,7 +104,9 @@ VIDEO_SCRIPT.md      60–90 s demo script
 logs/                full output of every checkpoint run, tuning logs, profiles
 scripts/             helper, profiling, tuning, demo, figure and slide scripts
   win/               Windows packaging templates (unused in the end: the VM had only Vivado 2025.1)
-patches/             ch16_pkg_config_142MHz.patch
+patches/             pkg_config.py clock patches for the Ch 16 builds (100 MHz/6 ns is the one that met timing)
+bitstreams/          timing and utilization reports of the four Ch 16 builds (the .bit files are not committed)
+media/               demo recordings (asciinema casts, GIF, MP4)
 report/figures/      figures made by scripts/make_figures.py
 report/draft.md      report draft
 slides/              presentation (made by scripts/make_slides.py)

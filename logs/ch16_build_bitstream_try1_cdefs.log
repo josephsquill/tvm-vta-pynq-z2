@@ -1,0 +1,56 @@
+=== CONF=pynq_1x16_i8w8a32_15_15_18_17  FPGA_FREQ=142 MHz  FPGA_PER=6 ns
+=== vivado: Vivado v2020.1 (64-bit)
+=== [1/2] make ip (HLS) under faketime, start Mon 07 Dec 2026 06:53:36 PM EST
+mkdir -p /home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../../build/hardware/xilinx/include
+python /home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../../config/vta_config.py --export-tcl /home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../../build/hardware/xilinx/include/vta_config.tcl
+mkdir -p /home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../../build/hardware/xilinx/hls/pynq_1x16_i8w8a32_15_15_18_17
+cd /home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../../build/hardware/xilinx/hls/pynq_1x16_i8w8a32_15_15_18_17 && \
+	vivado_hls \
+	-f /home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/scripts/hls.tcl \
+	-tclargs \
+		/home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../.. \
+		/home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../../build/hardware/xilinx/include/vta_config.tcl
+
+****** Vivado(TM) HLS - High-Level Synthesis from C, C++ and SystemC v2020.1 (64-bit)
+  **** SW Build 2902540 on Wed May 27 19:54:35 MDT 2020
+  **** IP Build 2902112 on Wed May 27 22:43:36 MDT 2020
+    ** Copyright 1986-2020 Xilinx, Inc. All Rights Reserved.
+
+source /home/squill/Xilinx/Vivado/2020.1/scripts/vivado_hls/hls.tcl -notrace
+INFO: [HLS 200-10] Running '/home/squill/Xilinx/Vivado/2020.1/bin/unwrapped/lnx64.o/vivado_hls'
+INFO: [HLS 200-10] For user 'squill' on host 'jsquill.localdomain' (Linux_x86_64 version 6.6.87.2-microsoft-standard-WSL2+) on Fri Dec 31 12:00:00 EST 2021
+INFO: [HLS 200-10] On os Ubuntu 20.04.6 LTS
+INFO: [HLS 200-10] In directory '/home/squill/vta-project/staging/vta-hw-142/vta-hw/build/hardware/xilinx/hls/pynq_1x16_i8w8a32_15_15_18_17'
+Sourcing Tcl script '/home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/scripts/hls.tcl'
+INFO: [HLS 200-10] Creating and opening project '/home/squill/vta-project/staging/vta-hw-142/vta-hw/build/hardware/xilinx/hls/pynq_1x16_i8w8a32_15_15_18_17/vta_sim'.
+INFO: [HLS 200-10] Adding design file '/home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../../hardware/xilinx/src/vta.cc' to the project
+INFO: [HLS 200-10] Adding test bench file '/home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../../hardware/xilinx/sim/vta_test.cc' to the project
+INFO: [HLS 200-10] Adding test bench file '/home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../../tests/hardware/common/test_lib.cc' to the project
+INFO: [HLS 200-10] Creating and opening solution '/home/squill/vta-project/staging/vta-hw-142/vta-hw/build/hardware/xilinx/hls/pynq_1x16_i8w8a32_15_15_18_17/vta_sim/soln'.
+INFO: [HLS 200-10] Setting target device to 'xc7z020-clg484-1'
+INFO: [SYN 201-201] Setting up clock 'default' with a period of 6ns.
+INFO: [SIM 211-2] *************** CSIM start ***************
+INFO: [SIM 211-4] CSIM will launch GCC as the compiler.
+make[1]: Entering directory '/home/squill/vta-project/staging/vta-hw-142/vta-hw/build/hardware/xilinx/hls/pynq_1x16_i8w8a32_15_15_18_17/vta_sim/soln/csim/build'
+   Compiling ../../../../../../../../../tests/hardware/common/test_lib.cc in debug mode
+make[1]: Leaving directory '/home/squill/vta-project/staging/vta-hw-142/vta-hw/build/hardware/xilinx/hls/pynq_1x16_i8w8a32_15_15_18_17/vta_sim/soln/csim/build'
+In file included from /usr/include/assert.h:35:0,
+                 from ../../../../../../../../../tests/hardware/common/test_lib.h:28,
+                 from ../../../../../../../../../tests/hardware/common/test_lib.cc:25:
+/usr/include/features.h:461:25: fatal error: sys/cdefs.h: No such file or directory
+ #  include <sys/cdefs.h>
+                         ^
+compilation terminated.
+make[1]: *** [csim.mk:70: obj/test_lib.o] Error 1
+ERROR: [SIM 211-100] 'csim_design' failed: compilation error(s).
+INFO: [SIM 211-3] *************** CSIM finish ***************
+4
+    while executing
+"source /home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/scripts/hls.tcl"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel \#0 [list source $arg] "
+
+INFO: [Common 17-206] Exiting vivado_hls at Fri Dec 31 12:00:02 2021...
+make: *** [Makefile:60: /home/squill/vta-project/staging/vta-hw-142/vta-hw/hardware/xilinx/../../build/hardware/xilinx/hls/pynq_1x16_i8w8a32_15_15_18_17/vta_compute/soln/impl/ip/xilinx_com_hls_compute_1_0.zip] Error 1
+=== make ip FAILED after 3s

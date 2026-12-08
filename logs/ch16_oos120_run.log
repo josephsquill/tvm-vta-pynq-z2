@@ -1,0 +1,51 @@
+LABEL: OUT OF SPEC (WNS -0.870 ns): 120 MHz bitstream that failed timing; not an official result
+bitstream: /home/squill/vta-project/bitstreams/vta_120MHz/vta.bit
+-rw-r--r-- 1 squill squill 4045671 Dec  7 19:57 /home/squill/vta-project/bitstreams/vta_120MHz/vta.bit
+61e6e8ee9d94ae7f875d77996be5ec682610d9bf01bb86a213a4f2fae93008bd  /home/squill/vta-project/bitstreams/vta_120MHz/vta.bit
+Programmed /home/squill/vta-project/bitstreams/vta_120MHz/vta.bit
+INFO:root:Program FPGA with vta.bit 
+== ch11_get_started ==
+exit=0
+Successful vector add test!
+real	0m3.764s
+== ch12_matrix_multiply ==
+exit=0
+Successful matrix multiply test!
+real	0m3.854s
+== ch13_matrix_multiply_opt_run1 ==
+exit=1
+    raise AssertionError(msg)
+AssertionError: 
+Mismatched elements: 382 / 1024 (37.3%)
+real	0m4.748s
+== ch13_matrix_multiply_opt_run2 ==
+exit=1
+    raise AssertionError(msg)
+AssertionError: 
+Mismatched elements: 369 / 1024 (36%)
+real	0m5.191s
+== ch13_matrix_multiply_opt_run3 ==
+exit=1
+    raise AssertionError(msg)
+AssertionError: 
+Mismatched elements: 418 / 1024 (40.8%)
+real	0m4.804s
+== ch14_convolution_opt ==
+exit=0
+Successful 2D convolution test!
+real	0m8.894s
+== ch15_deploy_classification ==
+exit=0
+resnet18_v1 inference graph built in 25.36s!
+Performed inference in 823.24ms (std = 23.33) for 1 samples
+Average per sample inference time: 823.24ms
+	#1: tiger cat
+	#2: Egyptian cat
+	#3: tabby, tabby cat
+	#4: lynx, catamount
+	#5: weasel
+real	0m46.735s
+INFO:root:Program FPGA with vta.bit 
+INFO:root:Program FPGA with vta.bit 
+INFO:root:Program FPGA with vta.bit 
+exit=0
