@@ -1,0 +1,747 @@
+% ============================================================================
+%  Accelerating ResNet-18 inference with Apache TVM and the VTA accelerator on a PYNQ-Z2 FPGA
+%  EECE 573 Digital Systems Design II -- Final project (Option 4) -- two-column REVTeX report
+%  Build:  pdflatex main && pdflatex main      (REVTeX 4.2: in TeX Live/MiKTeX/Overleaf; Debian: texlive-publishers)
+%  Every number in this report comes from the run logs in the code package (Code/logs, Code/bitstreams).
+% ============================================================================
+\documentclass[aps,reprint,amsmath,amssymb,nofootinbib,letterpaper]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{array}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+\usepackage{listings}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newcommand{\ms}{\,ms}
+\newcommand{\runin}[1]{\textit{#1}\ }
+\newcommand{\file}[1]{\path{#1}}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,keepspaces=true,
+  frame=single,rulecolor=\color{gray!60},showstringspaces=false,xleftmargin=2pt,xrightmargin=2pt,
+  commentstyle=\color{gray!60!black}\itshape}
+
+\definecolor{vtac}{HTML}{1B9E77}   % VTA (same teal as the plots)
+\definecolor{armc}{HTML}{7570B3}   % ARM CPU (same purple as the plots)
+\tikzset{
+  box/.style={draw=black,line width=0.4pt,fill=white,align=center,font=\scriptsize,inner sep=2.5pt,minimum height=6.2mm},
+  blk/.style={box},
+  hot/.style={box,fill=vtac!12},
+  dark/.style={box,fill=gray!20},
+  grp/.style={draw=black!60,line width=0.4pt,inner sep=5pt},
+  lbl/.style={font=\scriptsize\bfseries},
+  arr/.style={-{Latex[length=3pt,width=2.2pt]},line width=0.45pt},
+  darr/.style={{Latex[length=3pt,width=2.2pt]}-{Latex[length=3pt,width=2.2pt]},line width=0.45pt},
+  stepc/.style={circle,fill=black,text=white,font=\tiny\bfseries,inner sep=0pt,minimum size=3.4mm},
+}
+\newcommand{\stepmark}[1]{\tikz[baseline=(c.base)]\node[circle,fill=black,text=white,font=\tiny\bfseries,inner sep=0pt,minimum size=3.2mm](c){#1};}
+
+\begin{document}
+
+\title{Accelerating ResNet-18 inference with Apache TVM and the VTA accelerator\\ on a PYNQ-Z2 FPGA}
+\author{Joseph Squillacioti}
+\affiliation{EECE 573 Digital Systems Design II, Final Project, Option 4 (individual)}
+\date{December 16, 2026}
+
+\begin{abstract}
+I bring up the complete Apache TVM v0.8.0 compiler and Versatile Tensor Accelerator (VTA) flow on a PYNQ-Z2
+(Zynq XC7Z020) with a WSL2 Ubuntu~20.04 host, through all 17 chapters of the course tutorial, and generate my own VTA
+bitstream with the Vivado~2020.1 HLS flow. All ten ResNet-18 convolution workloads run correctly on the FPGA at
+8.2--45.6\,GOPS, against 0.76--1.05\,GOPS on the board's ARM CPU; the best reaches 89\,\% of VTA's 51.2\,GOPS peak.
+ResNet-18 classifies the test image as a tiger cat in 841\ms{} with VTA and in 6666\ms{} on the ARM CPU alone
+(7.9$\times$). A per-operator profile measured on the board shows that the first $7\times7$ convolution, kept in
+floating point on the CPU, takes 707.5\ms{} (84\,\%) while the 19 VTA layers take 99.1\ms. This explains why
+1000-trial auto-tuning (up to 5$\times$ faster layers than 50 trials, but only 0.6--24\,\% faster than TVM's
+defaults) and a faster VTA clock (at most 3.5\,\%) cannot reduce end-to-end latency. My bitstream misses timing at the
+tutorial's 142\,MHz, at 120\,MHz and with the stock 100\,MHz settings, because VTA fills 94\,\% of the block RAM and
+all DSP slices; keeping 100\,MHz but tightening the HLS target to 6\,ns closes timing (WNS $+0.061$\,ns), and the
+bitstream classifies the image in 821\ms. One tutorial, the blocked matrix multiply, is wrong on the FPGA with every
+bitstream while passing in simulation. All results are measured on my board.
+\end{abstract}
+
+\maketitle
+
+% ============================================================================
+\section{Question and motivation}
+\label{sec:intro}
+
+Deep neural networks spend almost all their time on one operation, the multiply--accumulate (MAC). ResNet-18
+needs about $1.8\times10^{9}$ MACs for one $224\times224$ image~\cite{he2016}; a CPU performs a few per clock
+cycle, an accelerator hundreds. An accelerator is only useful if a compiler can map a network onto its instructions,
+data layouts and on-chip memories. Apache TVM~\cite{tvm} is an open deep-learning compiler, and VTA~\cite{vta} is an
+open, parameterisable accelerator written in C++ for high-level synthesis (HLS) with a TVM back end, so the whole
+stack, from a Python model down to the bitstream, can be built and inspected on a low-cost FPGA board.
+
+Project Option~4 asks to bring up this flow on a PYNQ board, run the tutorials and an end-to-end network, auto-tune
+it, and generate and use a VTA bitstream with the Vivado~2020.1 HLS flow. Beyond completing every chapter of the course
+tutorial~\cite{tutorial}, I ask a quantitative question: \emph{where does the time go once VTA is in place, and do
+the tutorial's two optimisations, auto-tuning and a faster accelerator clock, actually make ResNet-18 faster?}
+
+% ============================================================================
+\section{Background}
+\label{sec:background}
+
+\runin{The TVM stack.} TVM imports the model (here MXNet Gluon ResNet-18) into the Relay graph IR. For VTA two
+Relay passes matter~\cite{tvmdocs}: \emph{quantisation} to int8 (VTA computes int8$\times$int8 with int32
+accumulation) and \emph{graph packing} into the blocked NCHW1n16c layout that matches VTA's $1\times16$ tensor shape.
+Each operator is then a tensor expression plus a \emph{schedule} (tiling, buffer placement, DMA, and
+\emph{tensorisation} of the inner loops onto the GEMM intrinsic). Offloaded operators become calls into VTA's runtime
+(\texttt{libvta.so}), which JIT-assembles VTA instructions; the rest is compiled by LLVM for the ARM CPU.
+AutoTVM~\cite{autotvm} searches schedule parameters on real hardware; TVM also ships pre-tuned parameters
+(``TopHub'') that are used by default. An RPC layer uploads modules to the board and reads results back.
+
+\runin{VTA.} VTA (Fig.~\ref{fig:vta}) is a decoupled access--execute design~\cite{vta,lectures}: a
+\emph{fetch} module dispatches instructions to \emph{load}, \emph{compute} and \emph{store} modules through command
+queues, and the three synchronise through dependency queues so that loads, computation and stores of different
+tiles overlap (exposed to TVM as \emph{virtual threads}). The compute module holds the GEMM core, which multiplies a
+$1\times16$ input vector by a $16\times16$ weight block every cycle (256 MACs), and a tensor ALU for element-wise
+add, shift, min and max, both operating on the accumulator register file. At 100\,MHz the peak is
+$256\times2\times100\,\text{MHz}=51.2$\,GOPS.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[dark,minimum width=15.2cm,minimum height=5mm] (dram) at (0,0) {DRAM, shared with the ARM CPU: instructions, micro-ops, inputs, weights, outputs};
+  \node[blk,minimum width=4.6cm,minimum height=6mm] (fetch) at (0,-1.1) {\textbf{Instruction fetch module}};
+  \node[blk,minimum width=2.7cm,minimum height=3.0cm] (load) at (-5.6,-3.75) {};
+  \node[hot,minimum width=6.4cm,minimum height=3.0cm] (comp) at (0,-3.75) {};
+  \node[blk,minimum width=2.7cm,minimum height=3.0cm] (store) at (5.6,-3.75) {};
+  \node[lbl,anchor=north] at ([yshift=-1.2mm]load.north) {Load module};
+  \node[font=\scriptsize,align=center] at ([yshift=-1mm]load.center) {DMA from DRAM,\\on-the-fly padding};
+  \node[lbl,anchor=north] at ([yshift=-1.2mm]comp.north) {Compute module};
+  \node[lbl,anchor=north] at ([yshift=-1.2mm]store.north) {Store module};
+  \node[font=\scriptsize,align=center] at ([yshift=-1mm]store.center) {int8 results\\to DRAM};
+  \node[blk,minimum width=2.7cm,minimum height=6.5mm] (rf) at (-1.55,-3.12) {Register file\\(acc.\ buffer, 128\,KiB)};
+  \node[blk,minimum width=2.7cm,minimum height=6.5mm] (uop) at (1.55,-3.12) {Micro-op cache\\(32\,KiB)};
+  \node[dark,minimum width=5.8cm,minimum height=5mm] (gemm) at (0,-4.05) {GEMM core: $(1{\times}16)\cdot(16{\times}16)$, 256 MAC/cycle};
+  \node[dark,minimum width=5.8cm,minimum height=5mm] (alu) at (0,-4.72) {Tensor ALU: add, shift, min, max};
+  \node[blk,minimum width=4.0cm,minimum height=6.5mm] (inw) at (-5.0,-6.0) {Input 32\,KiB, weight 256\,KiB buffers};
+  \node[blk,minimum width=3.0cm,minimum height=6.5mm] (outb) at (5.3,-6.0) {Output buffer 32\,KiB};
+  \draw[arr] (0,-0.25) -- (fetch.north);
+  \draw[arr] (fetch.west) -| node[pos=0.25,above,font=\tiny]{load command queue} (load.north);
+  \draw[arr] (fetch.south) -- node[right,font=\tiny]{compute command queue} (comp.north);
+  \draw[arr] (fetch.east) -| node[pos=0.25,above,font=\tiny]{store command queue} (store.north);
+  \draw[arr] (-6.55,-0.25) -- node[left,font=\tiny,align=right]{inputs,\\weights} (-6.55,-2.25);
+  \draw[arr] (6.55,-2.25) -- node[right,font=\tiny]{outputs} (6.55,-0.25);
+  \draw[arr] (load.south) -- (load.south |- inw.north);
+  \draw[arr] (-3.45,-5.68) |- (gemm.west);
+  \draw[arr] (alu.east) -- (3.45,-4.72) |- (outb.west);
+  \draw[arr] (outb.north) -- (outb.north |- store.south);
+  \draw[darr,vtac!70!black,line width=0.7pt] (-4.25,-3.35) -- (-3.2,-3.35);
+  \draw[darr,vtac!70!black,line width=0.7pt] (3.2,-3.35) -- (4.25,-3.35);
+\end{tikzpicture}
+\caption{VTA micro-architecture (after Refs.~\onlinecite{vta,lectures}) with the buffer sizes of the
+\texttt{pynq\_sample.json} configuration used here (Table~\ref{tab:vtacfg}). Black arrows: command queues and data
+paths; teal double arrows: the dependency queues that let load, compute and store overlap.}
+\label{fig:vta}
+\end{figure*}
+
+\runin{Platform.} The Zynq XC7Z020 combines a processing system (PS: two ARM Cortex-A9 cores, running Linux from
+the PYNQ v2.5 image, the TVM runtime and the RPC server) with programmable logic (PL) holding VTA~\cite{ug585}. Both
+reach the shared DDR3 through AXI ports, so CPU and accelerator exchange data through buffers in DRAM. The PS supplies
+the fabric clock FCLK0 (100\,MHz), from which VTA's block design derives the accelerator clock with a clock wizard
+(MMCM/PLL)~\cite{lectures}. The PYNQ-Z2 uses the same part as the tutorial's PYNQ-Z1, so VTA's \texttt{pynq} target
+and pre-built bitstreams apply unchanged.
+
+\runin{Timing closure.} Vivado HLS turns each VTA module into RTL; Vivado then places, routes and writes the
+bitstream. A design meets timing when every register-to-register path fits in one clock period, i.e.\ the worst
+negative slack WNS $\ge0$; the total negative slack (TNS) sums the violations. Two knobs matter: the VTA clock (10\,ns
+at 100\,MHz, 7.04\,ns at 142\,MHz) and the HLS clock target, which sets how much logic HLS may schedule into one cycle.
+A tighter target makes HLS pipeline more~\cite{lectures}, but on a nearly full device much of each path is routing
+delay that HLS cannot see.
+
+% ============================================================================
+\section{Setup}
+\label{sec:setup}
+
+Figure~\ref{fig:photo} shows the hardware, Fig.~\ref{fig:system} the system, and Tables~\ref{tab:setup}
+and~\ref{tab:vtacfg} the versions and the VTA configuration.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_board_photo.jpg}
+\caption{The setup: PYNQ-Z2 (box for scale), 12\,V supply, and one Ethernet cable to the laptop running the TVM
+compiler in WSL2 Ubuntu~20.04.}
+\label{fig:photo}
+\end{figure}
+
+\begin{table*}[t]
+\caption{Hardware and software setup.}
+\label{tab:setup}
+\begin{ruledtabular}
+\begin{tabular}{lP{14.2cm}}
+Host & Windows 11 laptop; WSL2 Ubuntu 20.04; Python 3.8.10; LLVM 10.0.0 (apt) \\
+TVM & v0.8.0 (recursive clone); \texttt{USE\_LLVM}, \texttt{USE\_RPC}, \texttt{USE\_GRAPH\_EXECUTOR}, \texttt{USE\_PROFILER}, \texttt{USE\_VTA\_FSIM} on \\
+Python packages & numpy\,$<$\,1.24, decorator, attrs, scipy\,$<$\,1.11, synr 0.5.0, tornado, psutil, xgboost 1.5.2, cloudpickle, pytest\,$<$\,8, mxnet 1.9.1, requests, matplotlib, Pillow\,$<$\,7 \\
+Board & PYNQ-Z2: Zynq XC7Z020-1CLG400C (2$\times$ Cortex-A9; 53\,200 LUTs, 140 BRAM36, 220 DSP48E1), 512\,MB DDR3; PYNQ image v2.5 (Python 3.6) \\
+Link & Direct Ethernet. Windows owns the port (static 192.168.2.1/24), WSL2 uses mirrored networking; board 192.168.2.99; RPC port 9091, tracker 9190 \\
+FPGA tools & Vivado / Vivado HLS 2020.1 (WebPACK, Zynq-7000 only), installed in WSL (38\,GB) \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+\begin{table}[t]
+\caption{VTA configuration (\texttt{pynq\_sample.json}, configuration string
+\texttt{pynq\_1x16\_i8w8a32\_15\_15\_18\_17}).}
+\label{tab:vtacfg}
+\begin{ruledtabular}
+\begin{tabular}{lcl}
+Parameter & Value & Meaning \\ \hline
+\texttt{LOG\_INP/WGT\_WIDTH} & 3 & int8 inputs, weights \\
+\texttt{LOG\_ACC\_WIDTH} & 5 & int32 accumulators \\
+\texttt{LOG\_BATCH}, \texttt{LOG\_BLOCK} & 0, 4 & GEMM $(1\times16)\cdot(16\times16)$ \\
+\texttt{LOG\_UOP\_BUFF\_SIZE} & 15 & micro-ops, 32\,KiB \\
+\texttt{LOG\_INP\_BUFF\_SIZE} & 15 & inputs, 32\,KiB \\
+\texttt{LOG\_WGT\_BUFF\_SIZE} & 18 & weights, 256\,KiB \\
+\texttt{LOG\_ACC\_BUFF\_SIZE} & 17 & accumulators, 128\,KiB \\
+Clock (\texttt{pkg\_config.py}) & -- & 100\,MHz, 7\,ns HLS target \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+  \tikzset{hb/.style={box,text width=5.0cm},pb/.style={box,text width=3.0cm}}
+  % ======================= host =======================
+  \draw[black!70,line width=0.4pt,fill=gray!6] (0,0) rectangle (6.3,-7.1);
+  \node[anchor=north west,font=\footnotesize\bfseries] at (0.1,-0.08) {Host};
+  \node[anchor=north east] at (6.2,-0.13) {x86-64 laptop, WSL2 Ubuntu 20.04};
+  \draw[black!60,line width=0.4pt,fill=white] (0.3,-0.62) rectangle (6.0,-4.62);
+  \node[anchor=north west,font=\scriptsize\itshape] at (0.36,-0.66) {TVM v0.8.0 compiler};
+  \node[stepc] at (5.72,-0.86) {1};
+  \node[hb] (m)   at (3.15,-1.45) {ResNet-18 (MXNet Gluon, FP32)};
+  \node[hb] (r)   at (3.15,-2.3)  {Relay: quantize to int8, pack graph};
+  \node[hb] (sch) at (3.15,-3.15) {Schedules: TopHub or AutoTVM log};
+  \node[hb] (cg)  at (3.15,-4.0)  {Codegen: LLVM for ARM, VTA calls};
+  \foreach \u/\v in {m/r,r/sch,sch/cg} \draw[arr] (\u) -- (\v);
+  \node[hb,fill=gray!16] (rpcc) at (3.15,-5.25) {RPC client};
+  \draw[arr] (cg) -- (rpcc);
+  \node[hb,minimum height=8.6mm] (viv) at (3.15,-6.45) {Vivado HLS + Vivado 2020.1\\VTA C++ $\rightarrow$ IP $\rightarrow$ \texttt{vta.bit}};
+  \draw[arr,dashed] (viv) -- node[right]{\texttt{vta.bit}} (rpcc);
+  % ======================= board =======================
+  \draw[black!70,line width=0.4pt,fill=gray!6] (8.2,0) rectangle (17.3,-7.1);
+  \node[anchor=north west,font=\footnotesize\bfseries] at (8.3,-0.08) {PYNQ-Z2 board};
+  \node[anchor=north east] at (17.2,-0.13) {PYNQ v2.5 Linux image};
+  \draw[black!60,line width=0.4pt,fill=white] (8.45,-0.62) rectangle (17.05,-5.0);
+  \node[anchor=north west,font=\scriptsize\itshape] at (8.51,-0.66) {Zynq-7000 XC7Z020 SoC};
+  % PS
+  \draw[black!50,line width=0.4pt,fill=armc!10] (8.7,-1.1) rectangle (12.25,-4.8);
+  \node[anchor=north west,font=\scriptsize\bfseries] at (8.75,-1.13) {Processing system (PS)};
+  \node[anchor=north west] at (8.75,-1.45) {2$\times$ ARM Cortex-A9};
+  \node[pb] (rpcs) at (10.475,-2.35) {RPC server (TCP 9091)};
+  \node[pb] (rt)   at (10.475,-3.2)  {TVM runtime: CPU operators};
+  \node[pb] (drv)  at (10.475,-4.05) {VTA driver (\texttt{libvta})};
+  \draw[arr] (rpcs) -- (rt); \draw[arr] (rt) -- (drv);
+  % PL
+  \draw[black!50,line width=0.4pt,fill=vtac!10] (12.85,-1.1) rectangle (16.85,-4.8);
+  \node[anchor=north west,font=\scriptsize\bfseries] at (12.9,-1.13) {Programmable logic (PL)};
+  \node[box,text width=3.0cm,minimum height=5.2mm] (clk) at (14.9,-1.85) {Clock wizard (from FCLK0)};
+  \draw[black,line width=0.4pt,fill=white] (13.2,-2.3) rectangle (16.6,-4.6);
+  \node[anchor=north west,font=\scriptsize\bfseries] at (13.25,-2.33) {VTA accelerator};
+  \node[box,minimum width=1.5cm,minimum height=5.4mm] (fe) at (14.05,-3.0)  {Fetch};
+  \node[box,minimum width=1.5cm,minimum height=5.4mm] (lo) at (15.75,-3.0)  {Load};
+  \node[box,minimum width=1.5cm,minimum height=5.4mm,fill=vtac!18] (co) at (14.05,-3.9) {Compute};
+  \node[box,minimum width=1.5cm,minimum height=5.4mm] (st) at (15.75,-3.9) {Store};
+  \draw[arr] (clk.south) -- (14.9,-2.3);
+  % memory
+  \node[box,text width=8.0cm,fill=gray!16,minimum height=8.6mm] (ddr) at (12.75,-6.45) {DDR3, 512\,MB: weights, activations and VTA instructions, shared by PS and PL};
+  % ======================= links =======================
+  \draw[darr] (10.475,-4.8) -- node[right]{DDR controller} (10.475,-6.02);
+  \draw[darr] (14.9,-4.6) -- (14.9,-6.02);
+  \node[stepc] at (14.9,-5.5) {4};
+  \node[anchor=west] at (15.1,-5.5) {AXI master};
+  \draw[arr] (drv.east) -- node[above,font=\tiny]{AXI-Lite} (13.2,-4.05);
+  \draw[arr,dashed] (rpcs.east) -- (12.85,-2.35);
+  \node[stepc] at (12.5,-2.35) {3};
+  \draw[darr,line width=0.7pt] (rpcc.east) -- (7.25,-5.25) |- (rpcs.west);
+  \node[rotate=90,anchor=north] at (7.25,-3.85) {Ethernet (RPC)};
+  \node[stepc] at (6.78,-5.25) {2};
+\end{tikzpicture}
+\caption{System architecture and data flow. \protect\stepmark{1}~On the host, TVM quantizes and packs ResNet-18 and
+cross-compiles it for the board. \protect\stepmark{2}~The compiled module (and, for Ch.~16, \texttt{vta.bit}) is sent to
+the board's RPC server over Ethernet. \protect\stepmark{3}~The PS programs the PL with the bitstream.
+\protect\stepmark{4}~At run time the ARM cores execute the non-offloaded operators, and the VTA driver writes instruction
+streams to the shared DDR3 and starts VTA through its AXI-Lite control registers; VTA fetches instructions, loads inputs
+and weights and stores results through its AXI master ports. Outputs return to the host over RPC.}
+\label{fig:system}
+\end{figure*}
+
+% ============================================================================
+\section{Implementation}
+\label{sec:method}
+
+I ran every command from the WSL terminal, kept the complete output of each checkpoint in \file{logs/}, and recorded
+status, evidence and problems per chapter in \file{PROGRESS.md}. Where I deviated from the tutorial it was because
+of the WSL host, 2026 software versions, or a problem the tutorial does not cover (Sec.~\ref{sec:challenges}).
+
+\runin{Host and simulator (Ch.~1--6).} Windows owns the Ethernet port, so the static address is set in Windows
+and WSL2 shares it through mirrored networking (the tutorial's \texttt{nmcli} steps do not apply). TVM v0.8.0 was built
+with the options of Table~\ref{tab:setup}; the environment lives in \file{~/vta_env.sh}, because Ubuntu's
+\file{.bashrc} returns early in non-interactive shells. With \texttt{TARGET=sim}, the conv2d testbench passed all ten
+ResNet-18 convolution workloads on the functional simulator and the vector-add tutorial printed
+\texttt{Successful vector add test!}.
+
+\runin{Board runtime and RPC (Ch.~7--9).} The board has no internet or NTP: I set its clock from the host (it
+read 2019-09-30) and copied the TVM tree with \texttt{rsync} (135\,MB in 24\,s). The tutorial's two-pass
+\texttt{make runtime vta} took about 14 + 13 minutes and produced \texttt{libtvm\_runtime.so} (1.5\,MB) and
+\texttt{libvta.so} (94\,KB). The RPC server first failed on a missing \texttt{cloudpickle}, which I installed from a
+wheel copied over from the host; it then bound to port 9091.
+
+\runin{Pre-built bitstream (Ch.~10).} After switching the host to \texttt{pynq\_sample.json} (SHA-256 checked
+against the board) and programming the pre-built 100\,MHz bitstream, the first VTA run crashed with a
+\texttt{RecursionError} in \texttt{ext\_dev\_callback}. On its first \texttt{reconfig\_runtime} the RPC server had
+judged the host's raw configuration different from its own expanded one and JIT-rebuilt \file{libvta.so} from the
+hardware sources only; that 13\,KB library lacked TVM~0.8's VTA runtime, so the \texttt{ext\_dev} device API was never
+registered. Relinking with \texttt{make vta} (back to 94\,KB) and restarting RPC fixed it without any source change.
+
+\runin{Tutorials and ResNet-18 (Ch.~11--15).} Each tutorial builds a kernel on the host, runs it on VTA over RPC
+and compares the result with NumPy: vector add (ALU), matrix multiply (GEMM via \texttt{tensorize}), matrix-multiply
+blocking ($1\times1024$ by $1024\times1024$ in $256\times256$ blocks, then shift and clip), and the 2D convolution
+of ResNet-18's 9th layer with two virtual threads. \texttt{deploy\_classification.py} quantises ResNet-18 with
+\texttt{skip\_conv\_layers=[0]}, packs the graph from the first max-pool to the global average pool, compiles it with
+TopHub schedules and times it with \texttt{time\_evaluator} (4 runs $\times$ 3 repeats). The tutorial states that the
+first convolution and the dense layer run in FP32 on the CPU.
+
+\runin{Profiling (my addition).} \file{scripts/profile_resnet18.py} builds ResNet-18 exactly as
+\texttt{deploy\_classification.py} does and runs it with TVM's \texttt{debug\_executor} over RPC, so each operator is
+timed on the board. An operator counts as VTA if its compiled code issues VTA instructions (GEMM/ALU push, load,
+store, synchronise), otherwise as ARM CPU. With \texttt{--device arm\_cpu} the same script gives the tutorial's
+CPU-only path (FP32, no VTA).
+
+\runin{Auto-tuning (Ch.~17).} The Windows firewall blocked the board's connection to the host's tracker port 9190,
+so I used an SSH reverse tunnel (\texttt{ssh -N -R 9190:127.0.0.1:9190 pynq}). The tutorial's plain
+\texttt{tvm.exec.rpc\_server} cannot program the FPGA, so the board worker is a small wrapper around VTA's own RPC
+server with a \texttt{custom\_addr}. The tuning script is the tutorial's (random tuner, ten conv2d tasks) with
+\texttt{n\_trial} from an environment variable: 50 trials per task first (about 5\,min), then the full 1000
+(about 84\,min on one board).
+
+\runin{Custom bitstream (Ch.~16).} The course VM's Vivado~2025.1 no longer has Vivado HLS, and Vitis HLS's 64-bit
+AXI addressing would shift VTA's control registers, so I installed Vivado~2020.1 in WSL. Vivado HLS 2020.1 cannot
+export IP after 2021 (\texttt{IMPL 213-28}; its IP version stamp \texttt{YYMMDDHHMM} overflows a signed 32-bit
+integer)~\cite{y2k22}; I ran only the HLS step under \texttt{faketime} starting at 2021-12-31. HLS C-simulation also
+needed \texttt{CPATH}/\texttt{LIBRARY\_PATH} set to Ubuntu's multi-arch directories. The tutorial sets
+\texttt{HW\_FREQ}\,=\,142 and \texttt{HW\_CLK\_TARGET}\,=\,6, but TVM~0.8's \file{pkg_config.py} hard-codes the pynq
+clock (\texttt{fpga\_freq = 100}, \texttt{fpga\_per = 7}) and never reads those fields, so a ``142\,MHz'' build silently
+comes out at 100\,MHz. I confirmed this in the generated TCL and patched the two lines in a staged copy of
+\file{vta-hw} (Appendix~\ref{app:patch}). VTA's \file{vivado.tcl} keeps FCLK0 at 100\,MHz and makes the VTA clock
+with a clock wizard, so FCLK0 must read 100\,MHz for every build (measured: 100.0\,MHz). Each build ran
+\texttt{make ip} (HLS, 151--173\,s) and \texttt{make bit} (15--25\,min). To use a bitstream, the same
+\texttt{vta\_config.json} must be on host and board and every tutorial's \texttt{bitstream=None} must be replaced by
+the bitstream's absolute path; otherwise the tutorial silently reloads the pre-built file. I checked each run's board
+log for \texttt{Program FPGA with vta.bit}.
+
+% ============================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Checkpoints}
+All tutorial checkpoints pass except the blocked matrix multiply on hardware (Table~\ref{tab:checkpoints};
+Sec.~\ref{sec:ch13}).
+
+\begin{table}[t]
+\caption{Tutorial checkpoints (logs in \texttt{Code/logs}).}
+\label{tab:checkpoints}
+\begin{ruledtabular}
+\begin{tabular}{lP{4.6cm}l}
+Ch. & Checkpoint & Result \\ \hline
+1--4 & SSH to the board; \texttt{import tvm, vta}; LLVM, RPC & pass \\
+6 & Simulator: 10 conv2d layers, vector add & pass \\
+8--9 & Board runtime (two passes); RPC on :9091 & pass \\
+10 & Pre-built bitstream: 10 conv2d layers on the FPGA & pass \\
+11 & Vector add on VTA & pass (4.5\,s) \\
+12 & Matrix multiply on VTA & pass (3.6\,s) \\
+13 & Blocked matrix multiply on VTA & \textbf{fail}; sim pass \\
+14 & 2D convolution, virtual threads & pass (5.4\,s) \\
+15 & ResNet-18: a cat in the top 5 & pass \\
+16 & Own bitstream programs and runs & pass \\
+17 & Tuning log produced, network runs & pass \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_results.pdf}
+\caption{Results with the pre-built 100\,MHz bitstream. (a) Throughput of the ten ResNet-18 convolution workloads
+C1--C10 (Table~\ref{tab:conv}) on VTA and on the ARM CPU; dashed: VTA peak. (b) Per-operator time on the board,
+grouped as the first $7\times7$ convolution (FP32 on the ARM in both builds), the other 19 convolutions, the other
+operators, and the total, for the CPU-only and the VTA build. (c) Amdahl's law, Eq.~(\ref{eq:amdahl}): speeding up
+only the VTA part cannot bring ResNet-18 below the 744\ms{} spent on the CPU; dots: VTA at 100 and (ideal) 142\,MHz.}
+\label{fig:results}
+\end{figure*}
+
+\subsection{Convolution layers}
+Table~\ref{tab:conv} and Fig.~\ref{fig:results}(a) give the ten conv2d workloads. All are correct on the FPGA, at
+8.2--45.6\,GOPS against 0.76--1.05\,GOPS on the ARM CPU (10--45$\times$); C7 reaches $45.6/51.2=89\,\%$ of peak.
+The three $1\times1$ stride-2 layers (C3, C6, C9) reach only 8--11\,GOPS: a $1\times1$ kernel reuses each loaded input
+once instead of nine times, and stride~2 skips three quarters of the loaded positions, so these layers are limited by
+data movement rather than by the GEMM core.
+
+\begin{table}[t]
+\caption{ResNet-18 conv2d workloads (H$\times$W, C$_\text{in}\rightarrow$C$_\text{out}$, kernel/stride): GOPS on the
+simulator (host speed, not hardware), on VTA, and on the ARM CPU.}
+\label{tab:conv}
+\begin{ruledtabular}
+\begin{tabular}{llrrrr}
+ & Shape & Sim. & VTA & ARM & Ratio \\ \hline
+C1 & 56$^2$, 64$\rightarrow$64, 3/1 & 3.72 & 38.41 & 1.03 & 37 \\
+C2 & 56$^2$, 64$\rightarrow$128, 3/2 & 3.88 & 36.58 & 1.01 & 36 \\
+C3 & 56$^2$, 64$\rightarrow$128, 1/2 & 3.53 & 8.23 & 0.82 & 10 \\
+C4 & 28$^2$, 128$\rightarrow$128, 3/1 & 3.77 & 42.97 & 1.05 & 41 \\
+C5 & 28$^2$, 128$\rightarrow$256, 3/2 & 3.69 & 41.36 & 1.01 & 41 \\
+C6 & 28$^2$, 128$\rightarrow$256, 1/2 & 3.70 & 11.31 & 0.85 & 13 \\
+C7 & 14$^2$, 256$\rightarrow$256, 3/1 & 3.84 & 45.62 & 1.01 & 45 \\
+C8 & 14$^2$, 256$\rightarrow$512, 3/2 & 3.85 & 28.16 & 0.85 & 33 \\
+C9 & 14$^2$, 256$\rightarrow$512, 1/2 & 3.59 & 11.13 & 0.76 & 15 \\
+C10 & 7$^2$, 512$\rightarrow$512, 3/1 & 3.65 & 30.98 & 0.85 & 37 \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{End to end and where the time goes}
+With VTA, ResNet-18 takes 835.7--841.3\ms{} per image depending on the run, against 6665.6\ms{} on the ARM CPU alone,
+a speed-up of $6665.62/841.35=7.9\times$ (Table~\ref{tab:e2e}). Both builds return the same top four (tiger cat,
+Egyptian cat, tabby, lynx); quantisation changes only the fifth guess. The profile (Table~\ref{tab:profile},
+Fig.~\ref{fig:results}(b)) splits the VTA build's 843.1\ms{} of operator time into 743.99\ms{} on the ARM CPU and
+99.14\ms{} on VTA. A single operator, the first $7\times7$ convolution, takes 707.50\ms{} (83.9\,\%). It is FP32 on the
+CPU in both builds (683.2\ms{} in the CPU-only one) because quantisation skips it and graph packing starts after it;
+with only three input channels it also does not fit VTA's 16-channel blocks. The other 19 convolutions take 5973\ms{}
+on the CPU and 99\ms{} on VTA, about 60$\times$ less.
+
+\begin{table}[t]
+\caption{End-to-end ResNet-18 (one image). Std: standard deviation over the repeats.}
+\label{tab:e2e}
+\begin{ruledtabular}
+\begin{tabular}{lrr}
+Configuration & ms & Std \\ \hline
+ARM CPU only, FP32 (profiling script) & 6665.62 & 6.28 \\
+VTA, pre-built, Ch.~15 tutorial & 835.74 & 27.25 \\
+VTA, pre-built, profiling script & 841.35 & 31.69 \\
+VTA, pre-built, recorded demo & 834.28 & 26.25 \\
+VTA, own bitstream (100\,MHz, 6\,ns), Ch.~15 & 821.01 & 3.80 \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Per-operator profile of the VTA build (debug executor on the board).}
+\label{tab:profile}
+\begin{ruledtabular}
+\begin{tabular}{lrrr}
+Part & ms & Share & Ops \\ \hline
+First $7\times7$ conv, FP32 on the ARM & 707.50 & 83.9\,\% & 1 \\
+Other ARM ops$^{\text{a}}$ & 36.49 & 4.3\,\% & 17 \\
+19 convolutions on VTA & 99.14 & 11.8\,\% & 19 \\
+Sum of per-operator times & 843.13 & & 37 \\
+\end{tabular}
+\end{ruledtabular}
+\raggedright\footnotesize $^{\text{a}}$cast 12.14, max-pool 10.22, multiply/round/clip 7.42, dense 3.91, reshape 2.61, other 0.18\,ms.
+\end{table}
+
+\runin{Amdahl's law.} With $T_\text{CPU}=743.99$\ms{} and $T_\text{VTA}=99.14$\ms, speeding up only the VTA part
+by a factor $s$ gives~\cite{amdahl}
+\begin{equation}
+T(s)=T_\text{CPU}+\frac{T_\text{VTA}}{s},\qquad \lim_{s\to\infty}\frac{T(1)}{T(s)}=\frac{843.13}{743.99}=1.133 .
+\label{eq:amdahl}
+\end{equation}
+Even an infinitely fast VTA would make ResNet-18 only 13\,\% faster [Fig.~\ref{fig:results}(c)]. A perfectly scaling
+142\,MHz VTA ($s=1.42$) gives 813.8\ms, 3.5\,\% less; this is an upper bound, because DRAM transfers do not speed up
+with the VTA clock.
+
+\subsection{Auto-tuning}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_tuning_timing.pdf}
+\caption{(a) Best throughput per layer after 50 and 1000 AutoTVM trials, and TVM's pre-tuned TopHub schedule used by
+default (measured by the Ch.~10 testbench). (b) Worst negative slack of the four Vivado~2020.1 builds (VTA clock in
+MHz / HLS target in ns); only 100\,MHz with a 6\,ns target meets timing. (c) End-to-end ResNet-18 time (error bars:
+one standard deviation) with the pre-built bitstream and TopHub schedules, after tuning, with my bitstream, and with
+the out-of-spec 120\,MHz build: no configuration is measurably faster.}
+\label{fig:tuning}
+\end{figure*}
+
+Table~\ref{tab:tune} and Fig.~\ref{fig:tuning}(a) compare, per layer, the best schedule after 50 and 1000 trials with
+TopHub's (the Ch.~10 testbench also loads TopHub and computes the same conv--shift--clip--cast operator). AutoTVM
+visits tasks in reverse extraction order; I map them to C1--C10 by shape. C8--C10 have only 480--576 configurations,
+so 1000 trials searched their whole space. Relative to 50 trials, 1000 trials made every layer 1.07--4.98$\times$
+faster. End to end, however, nothing changed [Fig.~\ref{fig:tuning}(c)]: 835.74\ms{} with TopHub, 837.61\ms{} after 50
+and 840.25\ms{} after 1000 trials, all within one standard deviation (27--46\ms), with all ten tuned schedules applied.
+There are two measured reasons. First, the defaults were already nearly optimal: the 1000-trial schedules are only
+0.6--24\,\% faster than TopHub's, and 0.6--5.3\,\% for the seven $3\times3$ layers that carry most of the work. Second,
+VTA is only 12\,\% of the time: a 5\,\% gain on all 99\ms{} saves about 5\ms, below the noise. The tutorial's own sample
+output (an older setup with six boards) reports 621.79\ms{} after tuning with lower per-task results (2.2--31.3
+GFLOPS) than mine (10.2--45.9), so that difference lies on the CPU side, not in the VTA kernels.
+
+\begin{table}[t]
+\caption{Auto-tuning: best GOPS per layer (random tuner), TVM's TopHub default, and the gains of 1000 trials.}
+\label{tab:tune}
+\begin{ruledtabular}
+\begin{tabular}{lcrrrrr}
+ & Task & 50 & 1000 & TopHub & $\frac{1000}{50}$ & vs TopHub \\ \hline
+C1 & 10 & 32.96 & 40.14 & 38.41 & 1.22 & +4.5\,\% \\
+C2 & 8 & 7.73 & 38.50 & 36.58 & 4.98 & +5.3\,\% \\
+C3 & 9 & 2.86 & 10.19 & 8.23 & 3.56 & +23.8\,\% \\
+C4 & 7 & 31.70 & 44.12 & 42.97 & 1.39 & +2.7\,\% \\
+C5 & 5 & 31.27 & 42.53 & 41.36 & 1.36 & +2.8\,\% \\
+C6 & 6 & 6.85 & 12.11 & 11.31 & 1.77 & +7.1\,\% \\
+C7 & 4 & 27.47 & 45.88 & 45.62 & 1.67 & +0.6\,\% \\
+C8 & 2 & 19.08 & 28.51 & 28.16 & 1.49 & +1.3\,\% \\
+C9 & 3 & 10.88 & 11.64 & 11.13 & 1.07 & +4.6\,\% \\
+C10 & 1 & 21.95 & 31.18 & 30.98 & 1.42 & +0.6\,\% \\ \hline
+\multicolumn{2}{l}{ResNet-18 (ms)} & 837.61 & 840.25 & 835.74 & & \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{Custom bitstream}
+\label{sec:bitstream}
+Table~\ref{tab:builds} and Fig.~\ref{fig:tuning}(b) summarise the four Vivado~2020.1 builds, all with the same VTA
+configuration; utilisation is nearly identical (Table~\ref{tab:util}). The routed reports locate the worst paths.
+In builds~1 and~2 it runs from the \texttt{load} state machine to the input-buffer BRAM write enable (fan-out 32, seven
+logic levels) with 72--77\,\% routing delay; lowering the clock from 142 to 120\,MHz added 1.29\,ns to the period but
+improved WNS by only 0.013\,ns, because the placer used the slack to spread the design and the router lengthened the
+path. In build~3 (stock 100\,MHz, 7\,ns HLS target) it runs from the \texttt{compute} state machine through two
+chained DSP48E1 to the accumulator BRAM write enable, 52\,\% logic: HLS~2020.1 scheduled more logic into one cycle
+than fits in 10\,ns once routing is added. (TVM's pre-built bitstream, with the same configuration, works on the
+board; it was produced outside this project and I could not determine its tool version.) In build~4 the tighter
+6\,ns target made HLS add pipeline registers, so the worst path became BRAM $\rightarrow$ DSP input with zero logic
+levels and 74\,\% routing: it meets timing, by 61\,ps. With 94\,\% of the BRAM and every DSP in use, wires between BRAM
+and DSP columns, not logic, set the achievable clock.
+
+\begin{table*}[t]
+\caption{Vivado~2020.1 builds of VTA (routed timing reports in \texttt{Code/bitstreams}).}
+\label{tab:builds}
+\begin{ruledtabular}
+\begin{tabular}{lcccrrP{6.2cm}}
+Build & VTA clock & HLS target & WNS (ns) & TNS (ns) & Failing & Outcome \\ \hline
+Pre-built (TVM) & 100\,MHz & -- & n/a & n/a & n/a & released by TVM; 835.74\ms, correct \\
+Try 1 & 142\,MHz (7.042\,ns) & 6\,ns & $-0.883$ & $-1602.7$ & 5563 & failed timing; not used \\
+Try 2 & 120\,MHz (8.333\,ns) & 6\,ns & $-0.870$ & $-718.1$ & 2569 & failed; one labelled out-of-spec test: 823.24\ms, correct \\
+Try 3 & 100\,MHz (10\,ns) & 7\,ns (stock) & $-1.426$ & $-522.6$ & 1395 & failed timing; not used \\
+\textbf{Try 4} & \textbf{100\,MHz (10\,ns)} & \textbf{6\,ns} & $\mathbf{+0.061}$ & \textbf{0} & \textbf{0} & \textbf{timing met} (hold $+0.019$\,ns); 821.01\ms, correct \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+\begin{table}[t]
+\caption{Post-placement utilisation on the XC7Z020 (build 4).}
+\label{tab:util}
+\begin{ruledtabular}
+\begin{tabular}{lrrr}
+Resource & Used & Available & Use \\ \hline
+Slice LUTs & 26\,746 & 53\,200 & 50.3\,\% \\
+Slice registers & 25\,682 & 106\,400 & 24.1\,\% \\
+Block RAM (RAMB36) & 131.5 & 140 & 93.9\,\% \\
+DSP48E1 & 220 & 220 & 100\,\% \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+On the board, build~4 programmed with FCLK0 at 100.0\,MHz and \texttt{Program FPGA with vta.bit} in the RPC log
+(Fig.~\ref{fig:frames}). Vector add, matrix multiply and 2D convolution pass, the blocked matrix multiply fails as with
+the pre-built bitstream, and ResNet-18 returns the same top five in 821.01\ms{} (std 3.80) against 835.74\ms. Both run
+VTA at 100\,MHz and the difference is within the pre-built run's standard deviation (27\ms), so I do not claim a
+speed-up. The tutorial asks whether the faster custom bitstream gives a noticeable speed-up on ImageNet
+classification. In this setup the answer is no, for two independent reasons: the 142\,MHz design does not meet timing
+on this device with Vivado~2020.1, and even a perfectly scaling 142\,MHz VTA could save at most 29\ms{} (3.5\,\%),
+Eq.~(\ref{eq:amdahl}). The out-of-spec 120\,MHz build agrees: 823.24\ms{} (std 23.3).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_demo_resnet.png}\\[3pt]
+\includegraphics[width=\textwidth]{figures/fig_ch16_terminal.png}
+\caption{Frames of the recorded demos. Top (\texttt{vta\_demo.mp4}, pre-built bitstream): ResNet-18 on VTA, 834.28\ms,
+top-1 \emph{tiger cat}; right pane: the board's RPC log. Bottom (\texttt{vta\_ch16\_clip.mp4}): my 100\,MHz bitstream
+(build 4) is programmed and the vector add passes; the board log shows \texttt{Program FPGA with vta.bit}.}
+\label{fig:frames}
+\end{figure*}
+
+\subsection{Known issue: blocked matrix multiply}
+\label{sec:ch13}
+\texttt{matrix\_multiply\_opt.py} runs to completion on the FPGA, but 36--45\,\% of its 1024 outputs differ from NumPy on
+every run with all three bitstreams, including the timing-clean one (Table~\ref{tab:ch13}); the same script passes on
+the simulator. A parameterised copy (\file{scripts/mm_opt_sweep.py}) fails for every matrix size (256--1024) and block
+size (64--1024), including a single $256\times256$ block, so cross-block accumulation is not the cause. Wrong outputs
+include unsaturated values (e.g.\ 61, 83) where the reference saturates to 0 or 127, which suggests the shift/clip ALU
+result does not reach the stored output on this code path. Yet the GEMM-only matrix multiply, the 2D convolution (same
+shift/max/min ALU stages) and all ten conv2d layers pass on the same bitstreams. The same symptom is reported on the
+TVM forum without a fix~\cite{forum}, so I document it as a known issue of this tutorial with TVM~0.8 on PYNQ.
+
+\begin{table}[t]
+\caption{Chapter 13 on hardware: mismatched outputs of 1024, per run.}
+\label{tab:ch13}
+\begin{ruledtabular}
+\begin{tabular}{lcccc}
+Bitstream & Run 1 & Run 2 & Run 3 & Run 4 \\ \hline
+Pre-built & 44.9\,\% & 43.4\,\% & 43.4\,\% & 43.3\,\% \\
+Build 4 (met) & 38.7\,\% & 38.4\,\% & 40.7\,\% & -- \\
+Build 2 (120\,MHz) & 37.3\,\% & 36.0\,\% & 40.8\,\% & -- \\
+Simulator & \multicolumn{4}{c}{pass} \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{table*}[t]
+\caption{Problems the tutorial does not cover, and how I solved them.}
+\label{tab:challenges}
+\begin{ruledtabular}
+\begin{tabular}{P{4.0cm}P{6.2cm}P{6.4cm}}
+Problem & Cause & Solution \\ \hline
+Board unreachable from WSL & Windows owns the Ethernet port & static IP in Windows; WSL2 mirrored networking \\
+Environment missing in scripts & \texttt{.bashrc} returns early in non-interactive shells & \file{~/vta_env.sh}, sourced by every script \\
+RPC server fails to start & no internet on the board; \texttt{cloudpickle} missing & wheel from the host, \texttt{pip3 install --no-index} \\
+\texttt{RecursionError} on the first VTA run & first \texttt{reconfig\_runtime} replaced \texttt{libvta.so} with a 13\,KB JIT build & relink with \texttt{make vta}; keep the expanded config on the board \\
+AutoTVM worker can't reach the tracker & Windows firewall blocks inbound 9190 & SSH reverse tunnel; VTA-aware worker with \texttt{custom\_addr} \\
+Course VM can't build VTA~0.8 & Vivado~2025.1 has no Vivado HLS; 64-bit AXI shifts VTA's registers & Vivado~2020.1 installed in WSL \\
+HLS IP export fails (\texttt{IMPL 213-28}) & Y2K22: date stamp overflows 32 bits after 2021 & HLS step under \texttt{faketime} (2021-12-31) \\
+HLS C-simulation can't compile & bundled GCC misses Ubuntu's multi-arch headers & \texttt{CPATH}, \texttt{LIBRARY\_PATH} \\
+``142\,MHz'' build is really 100\,MHz & TVM~0.8 \texttt{pkg\_config.py} hard-codes the pynq clock & two-line patch in a staged copy \\
+Timing fails at 142, 120 and stock 100\,MHz & 94\,\% BRAM, 100\,\% DSP; routing-dominated paths & 100\,MHz with a 6\,ns HLS target \\
+Tests can silently skip my bitstream & every tutorial calls \texttt{program\_fpga(bitstream=None)} & tutorial copies with the absolute path; check the board log \\
+Profiler labelled every operator VTA & all operators reference VTA buffer helpers & classify by VTA instruction issue only \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+% ============================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\runin{Accelerating the right thing.} VTA executes the 19 offloaded convolutions about 60$\times$ faster than
+the ARM CPU, which turns a 6.7\,s inference into 0.84\,s; the remaining 7.9$\times$ overall speed-up is limited by the
+one convolution that stays on the CPU. Auto-tuning and a faster clock both attack the 12\,\% of the time that is
+already fast. Measuring the profile on the board turned two puzzling results (``tuning did nothing'', ``the faster
+clock did nothing'') into one quantitative explanation, Eq.~(\ref{eq:amdahl}).
+
+\runin{Memory versus compute.} The layers show both roofline regimes: $3\times3$ layers reach up to 89\,\% of
+peak, $1\times1$ stride-2 layers are limited to 8--11\,GOPS by data movement, the latency that VTA's decoupled
+modules and virtual threads exist to hide.
+
+\runin{Timing closure on a full device.} A slower clock did not close timing. With 94\,\% of the BRAM and all DSPs
+used, routing dominated the critical path (up to 77\,\%) and extra slack was spent on spreading the design. What
+worked was more pipelining in the HLS schedule (a tighter HLS target), at an unchanged clock.
+
+\runin{Verification.} Instead of a VIO core, every test reads the accelerator's real output tensors back from
+shared DRAM over RPC and compares every element with a NumPy reference; this is how the Ch.~13 failure was found and
+quantified element by element.
+
+% ============================================================================
+\section{Challenges and solutions}
+\label{sec:challenges}
+
+Table~\ref{tab:challenges} lists the problems that the tutorial does not cover. Almost all came from running 2021
+software in 2026 on a Windows host; keeping every command's output in a log made them diagnosable.
+
+
+
+% ============================================================================
+\section{Requirements}
+\label{sec:requirements}
+
+Every Option~4 requirement is met: PYNQ~2.5 on the SD card with SSH (Ch.~1); TVM on the host
+(\file{ch04_import_check.log}); the TVM and VTA runtime on the board (\file{ch08_pynq_runtime_build.log},
+\file{ch09_rpc_start.log}); a VTA bitstream generated with the Vivado~2020.1 HLS flow
+(\file{ch16_build_bitstream_100_hls6.log}, \file{bitstreams/vta_100MHz_hls6/}) and downloaded to the FPGA and tested
+(\file{ch16_program_own100.log}, \file{ch16_own100_*.log}, Fig.~\ref{fig:frames}); the tutorials, end-to-end network
+and auto-tuning (Table~\ref{tab:checkpoints}, one known issue); and this report, the code with a README, the public
+GitHub repository~\cite{repo} and the video demo.
+
+% ============================================================================
+\section{Conclusion, limitations and future work}
+\label{sec:conclusion}
+
+VTA runs the ResNet-18 convolutions 10--45$\times$ faster than the ARM CPU and the whole network 7.9$\times$ faster
+(841 vs 6666\ms) with the correct classification; the remaining time is dominated by the first convolution, which
+stays in FP32 on the CPU (84\,\%). That one measurement explains why neither 1000-trial auto-tuning nor a faster VTA
+clock can reduce end-to-end latency. On the hardware side, the nearly full device made routing, not logic, the
+limit, and pipelining through a tighter HLS target, not a slower clock, closed timing. The main limitations are a
+single board, a single network and image, and TVM~0.8; the Ch.~13 failure remains unexplained.
+
+The largest available gain is to move the first convolution off the CPU, either by padding its three input channels to
+16 and starting graph packing before it, or by quantising it and auto-tuning it for the ARM. Padded, it needs about
+0.63\,G MACs; at the 10--30\,GOPS of the other VTA layers it would take roughly 40--130\ms{} instead of 707\ms,
+bringing ResNet-18 to roughly 180--260\ms{} (an estimate, not a measurement). Only after that would a higher clock pay
+off, through a smaller weight buffer, Vivado's \emph{Explore} implementation directives, or extra pipeline stages on
+the BRAM$\rightarrow$DSP paths. The Ch.~13 failure could be located by comparing its instruction stream with Ch.~14's
+and by observing the store path with an Integrated Logic Analyzer.
+
+The README in the code package reproduces every result, and a script regenerates the data figures from the logs.
+An AI assistant (Claude Code) ran the tutorial's commands at my direction, kept the logs, helped diagnose failures and
+write the helper scripts, figures and slides, and helped draft and edit this text; I made the decisions, entered all
+credentials, and checked all numbers against the logs and the references.
+
+% ============================================================================
+\begin{thebibliography}{99}
+\bibitem{tvm} T. Chen \emph{et al.}, ``TVM: An automated end-to-end optimizing compiler for deep learning,'' in
+  \emph{Proc.\ USENIX OSDI} (2018).
+\bibitem{vta} T. Moreau \emph{et al.}, ``A hardware--software blueprint for flexible deep learning specialization,''
+  IEEE Micro \textbf{39}(5), 8 (2019).
+\bibitem{autotvm} T. Chen \emph{et al.}, ``Learning to optimize tensor programs,'' in \emph{Proc.\ NeurIPS} (2018).
+\bibitem{tvmdocs} Apache TVM v0.8.0 documentation, VTA installation guide and tutorials,
+  \url{https://tvm.apache.org/docs/v0.8.0/}.
+\bibitem{tutorial} \emph{TVM-VTA on PYNQ-Z1: Complete Lab Tutorial}, v2 (Apache TVM v0.8.0 teaching edition),
+  EECE 451/573 course material (2026).
+\bibitem{lectures} Y. Luo, EECE 573 Digital Systems Design II lecture notes (2026).
+\bibitem{he2016} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in
+  \emph{Proc.\ IEEE CVPR} (2016), p.~770.
+\bibitem{ug585} Xilinx, \emph{Zynq-7000 SoC Technical Reference Manual}, UG585.
+\bibitem{y2k22} AMD/Xilinx Answer Record 76960, Vivado HLS and Vitis HLS \texttt{export\_ip} Y2K22 failure.
+\bibitem{forum} Apache TVM Discuss, ``VTA tutorial: matrix multiplication,''
+  \url{https://discuss.tvm.apache.org/t/vta-tutorial-matrix-multiplication/7296}.
+\bibitem{amdahl} G. M. Amdahl, in \emph{Proc.\ AFIPS Spring Joint Computer Conference} (1967), p.~483.
+\bibitem{repo} J. Squillacioti, \url{https://github.com/josephsquill/tvm-vta-pynq-z2} (2026).
+\end{thebibliography}
+
+% ============================================================================
+\appendix
+\section{Reproducing the results}
+\label{app:repro}
+The code package's \file{README.md} gives the full run, deploy and test steps; the essentials (code package at
+\file{~/vta-project}, TVM v0.8.0 at \file{~/tvm}):
+\begin{lstlisting}[language=bash]
+cp ~/vta-project/env/vta_env.sh ~/ && source ~/vta_env.sh
+pip3 install --user -r ~/vta-project/env/requirements-host.txt
+~/vta-project/scripts/run_tests.sh sim            # no board
+~/vta-project/scripts/run_tests.sh fpga --resnet  # pre-built bitstream
+~/vta-project/scripts/run_tests.sh fpga \
+   ~/vta-project/bitstreams/vta_100MHz_hls6/vta.bit --resnet
+python3 ~/vta-project/scripts/profile_resnet18.py --device vta
+~/vta-project/scripts/ch16_stage.sh vta-hw-100h6 \
+   ~/vta-project/patches/ch16_pkg_config_100MHz_hls6ns.patch
+STAGE=vta-hw-100h6 BITDIR=vta_100MHz_hls6 \
+   ~/vta-project/scripts/ch16_build_bitstream.sh
+\end{lstlisting}
+
+\section{Patch for the timing-clean build}
+\label{app:patch}
+The only source change for build~4 is one line of TVM~0.8's \file{3rdparty/vta-hw/config/pkg_config.py}, applied to a
+staged copy (\file{patches/ch16_pkg_config_100MHz_hls6ns.patch}); the 142 and 120\,MHz patches also change
+\texttt{fpga\_freq}.
+\begin{lstlisting}
+@@ -186,7 +186,7 @@
+             self.fpga_freq = 100
+-            self.fpga_per = 7
++            self.fpga_per = 6  # 6 ns HLS target
+\end{lstlisting}
+
+\section{Evidence index}
+\label{app:logs}
+Main evidence files, in \file{Code/logs} unless stated:
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \file{PROGRESS.md} (root): status, evidence and problems per chapter;
+\item \file{ch06_sim_conv2d.log}, \file{ch10_hw_conv2d.log}: the 10 conv2d layers on the simulator and the FPGA;
+\item \file{ch10_fix_relink_libvta.log}: diagnosis and fix of the \texttt{libvta.so} JIT problem;
+\item \file{ch11_get_started.log} to \file{ch15_deploy_classification.log}: tutorials on the pre-built bitstream;
+\item \file{ch13_hw_sweep.log}, \file{ch13_matrix_multiply_opt_SIM.log}: the Ch.~13 sweep; pass in simulation;
+\item \file{profile_vta.json}, \file{profile_arm_cpu.json} (+ \file{.csv}): per-operator profiles;
+\item \file{ch17_tune_n50.log}, \file{ch17_tune_n1000.log}, \file{vta.resnet18_v1.n1000.log}: auto-tuning;
+\item \file{ch16_build_bitstream*.log} and \file{bitstreams/*/*_timing_summary_routed.rpt}: the four Vivado builds;
+\item \file{ch16_program_own100.log}, \file{ch16_own100_*.log}: build 4 on the board; \file{ch16_oos120_*.log}: the
+      out-of-spec 120\,MHz test;
+\item \file{media/vta_demo.mp4}, \file{media/vta_ch16_clip.mp4}: the demo videos.
+\end{itemize}
+
+\end{document}

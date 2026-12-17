@@ -1,0 +1,5 @@
+# Append to ~/.ssh/config on the host. Several scripts use the alias "pynq" (ssh pynq ...).
+# Default PYNQ login: xilinx / xilinx. Optional: ssh-copy-id pynq  (key login, no password prompts).
+Host pynq
+    HostName 192.168.2.99
+    User xilinx

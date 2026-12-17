@@ -1,0 +1,16 @@
+# Host Python packages for TVM v0.8.0 on Python 3.8 (Ubuntu 20.04). These exact pins were used for every run
+# (logs/ch04_pip_install.log).   pip3 install --user -r env/requirements-host.txt
+numpy<1.24
+decorator
+attrs
+scipy<1.11
+synr==0.5.0
+tornado
+psutil
+xgboost==1.5.2
+cloudpickle
+pytest<8
+mxnet==1.9.1
+requests
+matplotlib
+Pillow<7
