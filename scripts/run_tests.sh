@@ -106,7 +106,7 @@ fi
 run ch11_vector_add "$TUT_GS" "Successful vector add test"
 run ch12_matrix_multiply "$TUT_MM" "Successful matrix multiply test"
 run ch13_blocked_matrix_multiply "$TUT_MMO" "Successful blocked matrix multiply test" \
-    "wrong on PYNQ with TVM 0.8, passes in sim; report Sec. 5.7"
+    "wrong on PYNQ with TVM 0.8, passes in sim; report Sec. V.E"
 run ch14_2d_convolution "$TUT_CONV" "Successful 2D convolution test"
 if [ "$RESNET" = 1 ]; then
   run ch15_resnet18_classification "$TUT_RN" "#1:"

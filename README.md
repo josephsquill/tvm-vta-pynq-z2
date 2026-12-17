@@ -144,7 +144,7 @@ conv2d_benchmark_10_layers         PASS
     VTA GOPS per layer: 38.4 36.6 8.2 43.0 41.4 11.3 45.6 28.2 11.1 31.0
 ch11_vector_add                    PASS
 ch12_matrix_multiply               PASS
-ch13_blocked_matrix_multiply       FAIL (known issue: wrong on PYNQ with TVM 0.8, passes in sim; report Sec. 5.7)
+ch13_blocked_matrix_multiply       FAIL (known issue: wrong on PYNQ with TVM 0.8, passes in sim; report Sec. V.E)
 ch14_2d_convolution                PASS
 ch15_resnet18_classification       PASS
     Performed inference in ~835 ms (std ~27) for 1 samples   #1: tiger cat ... #5: weasel
@@ -192,7 +192,7 @@ The other builds in the report: `scripts/ch16_stage.sh vta-hw-142 patches/ch16_p
 
 ## 6. Profiling, auto-tuning and troubleshooting
 
-**Per-operator profile (my addition, section 5.4 of the report).**
+**Per-operator profile (my addition, report Sec. V.B).**
 `python3 scripts/profile_resnet18.py --device vta` and `--device arm_cpu` (CPU-only baseline) write
 `logs/profile_{vta,arm_cpu}.{csv,json}`; `--bitstream /abs/vta.bit` profiles a custom bitstream.
 
@@ -218,7 +218,7 @@ from `logs/` and `bitstreams/`; it needs only numpy and matplotlib.
 | HLS C-sim: `sys/cdefs.h: No such file` | bundled GCC misses Ubuntu's multi-arch headers | the build script sets `CPATH`/`LIBRARY_PATH` |
 | "142 MHz" build comes out at 100 MHz | TVM 0.8 `pkg_config.py` ignores `HW_FREQ`/`HW_CLK_TARGET` | use the patches in `patches/` via `ch16_stage.sh` |
 | AutoTVM worker never registers | firewall blocks board → host 9190 | SSH reverse tunnel + `start_vta_tracker_worker.sh` (section 6) |
-| `ch13_blocked_matrix_multiply` fails on the FPGA | known TVM 0.8 issue on PYNQ (36–45 % wrong outputs with every bitstream; passes in sim) | documented in report section 5.7 and <https://discuss.tvm.apache.org/t/vta-tutorial-matrix-multiplication/7296> |
+| `ch13_blocked_matrix_multiply` fails on the FPGA | known TVM 0.8 issue on PYNQ (36–45 % wrong outputs with every bitstream; passes in sim) | documented in report Sec. V.E and <https://discuss.tvm.apache.org/t/vta-tutorial-matrix-multiplication/7296> |
 
 ---
 
