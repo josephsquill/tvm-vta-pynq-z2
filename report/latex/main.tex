@@ -16,6 +16,8 @@
 \usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 
+% Print the date line as plain text (no "Dated:" and no parentheses)
+\makeatletter\def\frontmatter@RRAP@format{\small\centering}\makeatother
 \newcommand{\ms}{\,ms}
 \newcommand{\runin}[1]{\textit{#1}\ }
 \newcommand{\file}[1]{\path{#1}}
@@ -42,8 +44,8 @@
 
 \title{Accelerating ResNet-18 inference with Apache TVM and the VTA accelerator\\ on a PYNQ-Z2 FPGA}
 \author{Joseph Squillacioti}
-\affiliation{EECE 573 Digital Systems Design II, Final Project, Option 4 (individual)}
-\date{December 16, 2026}
+\affiliation{Final Project for EECE 573 Digital Systems Design II}
+\date[]{December 16, 2026}
 
 \begin{abstract}
 I bring up the complete Apache TVM v0.8.0 compiler and Versatile Tensor Accelerator (VTA) flow on a PYNQ-Z2
